@@ -1,0 +1,28 @@
+/* src/components/LiquidBackground.css */
+.liquid-shape {
+    position: relative;
+    border-radius: 50% 50% 50% 50%;
+    clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+}
+
+.liquid-shape::before,
+.liquid-shape::after {
+    content: '';
+    position: absolute;
+    border-radius: 50%;
+    background: inherit;
+}
+
+.liquid-shape::before {
+    width: 50px;
+    height: 50px;
+    top: -25px;
+    left: 25px;
+}
+
+.liquid-shape::after {
+    width: 75px;
+    height: 75px;
+    bottom: -37.5px;
+    right: 50px;
+}

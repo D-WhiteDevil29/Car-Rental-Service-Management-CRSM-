@@ -1,0 +1,32 @@
+@keyframes wipe {
+    0% {
+        transform: translateX(-100%);
+    }
+
+    50% {
+        transform: translateX(100%);
+    }
+
+    100% {
+        transform: translateX(200%);
+    }
+}
+
+/* Neon glow effect */
+.drop-shadow-neon {
+    text-shadow: 0 0 8px rgba(5, 70, 173, 0.9), 0 0 12px rgba(59, 130, 246, 0.8);
+}
+
+/* Glassmorphism styling */
+.bg-glass {
+    background: rgba(255, 255, 255, 0.1);
+    /* Light transparency */
+    backdrop-filter: blur(10px);
+    /* Blur effect */
+    -webkit-backdrop-filter: blur(10px);
+    /* For Safari support */
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    /* Light border */
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    /* Soft shadow */
+}

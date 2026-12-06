@@ -1,0 +1,84 @@
+.polygon-shape {
+    clip-path: polygon(10% 0%, 90% 0%, 100% 50%, 90% 100%, 10% 100%, 0% 50%);
+    background: linear-gradient(135deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.3));
+}
+
+.bg-three-shades {
+    background: linear-gradient(to bottom right, #ffffff, #373d49, #000102);
+}
+
+.bg-three-shades-reverse {
+    background: linear-gradient(to bottom right, #000102, #373d49, #ffffff);
+}
+
+/* styles.css */
+.neon-button {
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 15px rgba(0, 123, 255, 0.5);
+    transition: box-shadow 0.3s ease;
+}
+
+.neon-button:hover {
+    box-shadow: 0 0 20px rgba(0, 123, 255, 0.8), 0 0 30px rgba(0, 123, 255, 0.6);
+}
+
+.wiper {
+    position: absolute;
+    top: -100%;
+    left: -100%;
+    width: 200%;
+    height: 200%;
+    background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+    animation: wiper-animation 3s infinite linear;
+}
+
+@keyframes wiper-animation {
+    0% {
+        transform: translate(-100%, -100%) rotate(45deg);
+    }
+
+    100% {
+        transform: translate(100%, 100%) rotate(45deg);
+    }
+}
+
+/* styles.css */
+@keyframes gradient-shift {
+    0% {
+        background-position: 0% 50%;
+    }
+
+    100% {
+        background-position: 100% 50%;
+    }
+}
+
+.animate-gradient-1 {
+    background-size: 200% 200%;
+    animation: gradient-shift 4s ease infinite;
+}
+
+@keyframes pulse-slow {
+
+    0%,
+    100% {
+        opacity: 0.4;
+    }
+
+    50% {
+        opacity: 0.6;
+    }
+}
+
+.animate-pulse-slow {
+    animation: pulse-slow 5s ease-in-out infinite;
+}
+
+.bg-gold-500 {
+    background-color: #FFD700;
+}
+
+.text-gold-500 {
+    color: #FFD700;
+}
