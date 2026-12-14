@@ -1,3 +1,4 @@
+import { API_URL } from '../App.jsx';
 import axios from 'axios';
 
 const getUserProfile = async () => {
@@ -6,7 +7,7 @@ const getUserProfile = async () => {
         if (!token) {
             return null;
         }
-        const res = await axios.get('http://localhost:3000/api/auth/profile', {
+        const res = await axios.get(API_URL + '/api/auth/profile', {
             headers: { Authorization: `Bearer ${token}` },
         });
         return res.data;

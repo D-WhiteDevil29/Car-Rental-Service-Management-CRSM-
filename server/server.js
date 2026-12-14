@@ -1,62 +1,73 @@
-// backend/server.js
-const express = require('express');
-const path = require('path');
-const ConnectDB = require('./utils/DB');
-const dotenv = require('dotenv');
-const cors = require('cors');
+const express      = require('express');
+const http         = require('http');
+const dotenv       = require('dotenv');
+const cors         = require('cors');
 const cookieParser = require('cookie-parser');
-const AuthRouter = require('./routes/AuthRouter.js');
-const AdminRouter = require('./routes/adminRoutes.js');
-const AdminUserRouter = require('./routes/adminUserRoutes.js');
-const OrderRouter = require('./routes/Order.js');
-const chatRoutes = require('./routes/Chat.js');
-const { Server } = require('socket.io');
-const socketHandler = require('./socket');
-const http = require('http');
+const { Server }   = require('socket.io');
 
-
-const app = express();
 dotenv.config();
 
-// Create HTTP server for Socket.IO
+const ConnectDB       = require('./utils/DB');
+const AuthRouter      = require('./routes/AuthRouter.js');
+const AdminRouter     = require('./routes/adminRoutes.js');
+const AdminUserRouter = require('./routes/adminUserRoutes.js');
+const UserRouter      = require('./routes/UserRouter.js');
+const OrderRouter     = require('./routes/Order.js');
+const chatRoutes      = require('./routes/Chat.js');
+const socketHandler   = require('./socket');
+
+const app    = express();
 const server = http.createServer(app);
 
-// Initialize Socket.IO
+const allowedOrigins = process.env.ALLOWED_ORIGINS
+    ? process.env.ALLOWED_ORIGINS.split(',').map(o => o.trim())
+    : ['http://localhost:5173', 'http://localhost:4173'];
+
+const corsOptions = {
+    origin: (origin, cb) => {
+        if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+        cb(new Error(`CORS: origin ${origin} not allowed`));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
+app.use(cookieParser());
+app.use(express.json({ limit: '10mb' }));
+
+ConnectDB();
+
 const io = new Server(server, {
     cors: {
-        origin: '*',
+        origin: allowedOrigins,
         methods: ['GET', 'POST'],
         credentials: true,
     },
 });
 
-require('./cronJobs.js');
-
-// Middleware
-app.use(
-    cors({
-        origin: '*',
-        credentials: true,
-    })
-);
-app.use(cookieParser());
-app.use(express.json());
-
-// Connect to MongoDB
-ConnectDB();
-
-// Routes
-app.use('/auth', AuthRouter);
-app.use('/admin', AdminRouter);
-app.use('/api/chat', chatRoutes); // Changed to /api/chat to match frontend
-app.use('/api/orders', OrderRouter);
-app.use('/admin/user', AdminUserRouter);
-
-// Socket.IO handler
+app.set('io', io);
 socketHandler(io);
 
-// Start server
+require('./cronJobs.js');
+
+app.use('/auth',        AuthRouter);
+app.use('/admin',       AdminRouter);
+app.use('/admin/user',  AdminUserRouter);
+app.use('/api/users',   UserRouter);
+app.use('/api/orders',  OrderRouter);
+app.use('/api/chat',    chatRoutes);
+
+app.use((err, req, res, next) => {
+    if (err.message?.startsWith('CORS:')) {
+        return res.status(403).json({ message: err.message });
+    }
+    console.error(err);
+    return res.status(500).json({ message: 'Internal server error' });
+});
+
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+    console.log(`Server running on port ${PORT}`);
 });

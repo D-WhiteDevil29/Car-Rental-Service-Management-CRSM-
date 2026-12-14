@@ -1,12 +1,16 @@
-const Car = require("../models/Car.js");
+const Car = require('../models/Car.js');
 
-// Add a car with image URLs provided by the client
 const addCar = async (req, res) => {
     try {
         const { company, model, year, type, color, price_per_day, number_plate, banner_image_url, images_urls } = req.body;
 
-        if (!banner_image_url || !images_urls || !Array.isArray(images_urls)) {
-            return res.status(400).json({ success: false, message: "Banner image URL and image URLs are required" });
+        if (!company || !model || !year || !price_per_day || !number_plate) {
+            return res.status(400).json({ success: false, message: 'Company, model, year, price, and number plate are required' });
+        }
+
+        const existing = await Car.findOne({ number_plate });
+        if (existing) {
+            return res.status(400).json({ success: false, message: 'A car with this number plate already exists' });
         }
 
         const car = new Car({
@@ -17,101 +21,78 @@ const addCar = async (req, res) => {
             color,
             price_per_day,
             number_plate,
-            banner_image: banner_image_url,
-            images: images_urls
+            banner_image: banner_image_url || '',
+            images: Array.isArray(images_urls) ? images_urls : [],
         });
 
         await car.save();
-        res.status(201).json({ success: true, car });
-    } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        return res.status(201).json({ success: true, car });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: err.message });
     }
 };
 
-// Get all cars from MongoDB
 const getAllCars = async (req, res) => {
     try {
-        const cars = await Car.find();
-        res.status(200).json({ success: true, message: "All cars fetched successfully !!!", cars });
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Internal Server Error !!!", error });
+        const cars = await Car.find().sort({ created_at: -1 });
+        return res.status(200).json({ success: true, cars });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: err.message });
     }
 };
 
-// Get a car by ID from MongoDB
 const getCarById = async (req, res) => {
     try {
         const car = await Car.findById(req.params.id);
-        if (car) {
-            res.status(200).json({ success: true, message: "Car fetched successfully !!!", car });
-        } else {
-            res.status(404).json({ success: false, message: "Car not found !!!" });
+        if (!car) {
+            return res.status(404).json({ success: false, message: 'Car not found' });
         }
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Internal Server Error !!!", error });
+        return res.status(200).json({ success: true, car });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: err.message });
     }
 };
 
-// Update a car by ID with new data and image URLs
 const updateCarById = async (req, res) => {
     try {
-        const carId = req.params.id;
-        const car = await Car.findById(carId);
-
+        const car = await Car.findById(req.params.id);
         if (!car) {
-            return res.status(404).json({ success: false, message: "Car not found" });
+            return res.status(404).json({ success: false, message: 'Car not found' });
         }
 
-        const { company, model, year, type, color, price_per_day, number_plate, banner_image_url, images_urls, deleteImages } = req.body;
+        const { company, model, year, type, color, price_per_day, number_plate, banner_image_url, images_urls } = req.body;
 
-        // Update car fields
-        car.company = company || car.company;
-        car.model = model || car.model;
-        car.year = year || car.year;
-        car.type = type || car.type;
-        car.color = color || car.color;
-        car.price_per_day = price_per_day || car.price_per_day;
-        car.number_plate = number_plate || car.number_plate;
-
-        // Update banner image URL if provided
-        if (banner_image_url) {
-            car.banner_image = banner_image_url;
-        }
-
-        // Update images URLs if provided
-        if (images_urls && Array.isArray(images_urls)) {
-            car.images = images_urls;
-        }
-
-        // Remove images if specified
-        if (deleteImages && Array.isArray(deleteImages)) {
-            car.images = car.images.filter(img => !deleteImages.includes(img));
-        }
+        if (company)      car.company      = company;
+        if (model)        car.model        = model;
+        if (year)         car.year         = year;
+        if (type)         car.type         = type;
+        if (color)        car.color        = color;
+        if (price_per_day) car.price_per_day = price_per_day;
+        if (number_plate) car.number_plate = number_plate;
+        if (banner_image_url)                       car.banner_image = banner_image_url;
+        if (images_urls && Array.isArray(images_urls)) car.images   = images_urls;
 
         car.updated_at = Date.now();
         await car.save();
 
-        res.status(200).json({ success: true, car });
-    } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        return res.status(200).json({ success: true, car });
+    } catch (err) {
+        if (err.code === 11000) {
+            return res.status(400).json({ success: false, message: 'Number plate already registered' });
+        }
+        return res.status(500).json({ success: false, message: err.message });
     }
 };
 
-// Delete a car by ID and handle related data
 const deleteCarById = async (req, res) => {
     try {
-        const carId = req.params.id;
-        const car = await Car.findById(carId);
-
+        const car = await Car.findByIdAndDelete(req.params.id);
         if (!car) {
-            return res.status(404).json({ success: false, message: "Car not found" });
+            return res.status(404).json({ success: false, message: 'Car not found' });
         }
-
-        await car.remove();
-
-        res.status(200).json({ success: true, message: "Car deleted successfully" });
-    } catch (error) {
-        res.status(500).json({ success: false, message: error.message });
+        return res.status(200).json({ success: true, message: 'Car deleted successfully' });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: err.message });
     }
 };
 

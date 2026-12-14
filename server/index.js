@@ -1,43 +1,46 @@
-const express = require('express');
+const express    = require('express');
 const nodemailer = require('nodemailer');
 const bodyParser = require('body-parser');
-const cors = require('cors');
+const cors       = require('cors');
+const dotenv     = require('dotenv');
+
+dotenv.config();
 
 const app = express();
 app.use(bodyParser.json());
-
-// Enable CORS for all routes
-app.use(cors({
-    origin: '*',
-    methods: ['GET', 'POST'],
-    allowedHeaders: ['Content-Type']
-}));
+app.use(cors({ origin: '*', methods: ['GET', 'POST'], allowedHeaders: ['Content-Type'] }));
 
 app.post('/api/send-email', async (req, res) => {
     const { name, email, message } = req.body;
 
-    let transporter = nodemailer.createTransport({
+    if (!name || !email || !message) {
+        return res.status(400).json({ message: 'All fields are required' });
+    }
+
+    const transporter = nodemailer.createTransport({
         service: 'gmail',
         auth: {
-            user: 'digvijaygshingare29@gmail.com', // Replace with your Gmail address
-            pass: 'bljp lmbo sudp dknj'     // Replace with your Gmail App Password
-        }
+            user: process.env.GMAIL_USER,
+            pass: process.env.GMAIL_APP_PASSWORD,
+        },
     });
 
-    let mailOptions = {
-        from: 'digvijaygshingare29@gmail.com',
-        to: 'digvijaygshingare29@gmail.com',
-        subject: `Let's Go Car Rental Services - Contact Form Submission from ${name}`,
-        text: `Name: ${name}\nEmail: ${email}\nMessage: ${message}`
+    const mailOptions = {
+        from:    process.env.GMAIL_USER,
+        to:      process.env.GMAIL_USER,
+        subject: `CRSM Contact Form — Message from ${name}`,
+        text:    `Name: ${name}\nEmail: ${email}\n\n${message}`,
+        html:    `<p><strong>Name:</strong> ${name}</p><p><strong>Email:</strong> ${email}</p><p><strong>Message:</strong><br>${message}</p>`,
     };
 
     try {
         await transporter.sendMail(mailOptions);
         res.status(200).json({ message: 'Email sent successfully' });
     } catch (error) {
-        console.error('Error sending email:', error);
+        console.error('Email send error:', error);
         res.status(500).json({ message: 'Failed to send email' });
     }
 });
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`Nodemailer server running on port ${PORT}`));
+
+const PORT = process.env.EMAIL_PORT || 3001;
+app.listen(PORT, () => console.log(`Email server running on port ${PORT}`));

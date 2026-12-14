@@ -1,3 +1,4 @@
+import { API_URL } from '../App.jsx';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -59,7 +60,7 @@ function AdminOrderList() {
           return;
         }
 
-        const response = await axios.get('http://localhost:3000/api/orders/admin', {
+        const response = await axios.get(API_URL + '/api/orders/admin', {
           headers: { Authorization: `Bearer ${token}` },
         });
         setOrders(response.data);
@@ -88,7 +89,7 @@ function AdminOrderList() {
         navigate('/login');
         return;
       }
-      await axios.delete(`http://localhost:3000/api/orders/${orderId}`, {
+      await axios.delete(`${API_URL}/api/orders/${orderId}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       setOrders(orders.filter((order) => order._id !== orderId));
@@ -114,7 +115,7 @@ function AdminOrderList() {
         return;
       }
       const response = await axios.patch(
-        `http://localhost:3000/api/orders/${orderId}`,
+        `${API_URL}/api/orders/${orderId}`,
         { orderStatus: newStatus },
         { headers: { Authorization: `Bearer ${token}` } }
       );
@@ -224,7 +225,7 @@ function AdminOrderList() {
         return;
       }
 
-      const response = await axios.patch(`http://localhost:3000/api/orders/${selectedOrder._id}`, editFormData, {
+      const response = await axios.patch(`${API_URL}/api/orders/${selectedOrder._id}`, editFormData, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -271,7 +272,7 @@ function AdminOrderList() {
       }
 
       const response = await axios.patch(
-        `http://localhost:3000/api/orders/extend/${selectedOrder._id}`,
+        `${API_URL}/api/orders/extend/${selectedOrder._id}`,
         extendFormData,
         { headers: { Authorization: `Bearer ${token}` } }
       );

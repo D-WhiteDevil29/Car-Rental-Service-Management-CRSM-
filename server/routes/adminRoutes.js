@@ -1,20 +1,19 @@
 const express = require('express');
 const { addCar, getAllCars, getCarById, updateCarById, deleteCarById } = require('../controllers/AdminController');
+const auth = require('../middlewares/Auth.js');
 const router = express.Router();
 
-// Route to add a car
-router.post('/add-car', addCar);
+const adminOnly = (req, res, next) => {
+    if (!req.user?.isAdmin) {
+        return res.status(403).json({ message: 'Admin access required' });
+    }
+    next();
+};
 
-// Route to get all cars
-router.get('/cars', getAllCars);
-
-// Route to get a car by ID
-router.get('/cars/:id', getCarById);
-
-// Route to update a car by ID
-router.put('/update-car/:id', updateCarById);
-
-// Route to delete a car by ID
-router.delete('/delete-car/:id', deleteCarById);
+router.get('/cars',         getAllCars);
+router.get('/cars/:id',     getCarById);
+router.post('/add-car',     auth, adminOnly, addCar);
+router.put('/update-car/:id',  auth, adminOnly, updateCarById);
+router.delete('/delete-car/:id', auth, adminOnly, deleteCarById);
 
 module.exports = router;

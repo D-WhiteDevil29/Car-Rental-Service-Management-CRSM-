@@ -1,183 +1,745 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* ============================================================
+   CRSM — Global Stylesheet
+   Theme system: data-theme + data-mode attributes on <html>
+   Color tokens: RGB triplets for Tailwind alpha-modifier support
+   ============================================================ */
 
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap');
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer utilities {
-  .animation-delay-2000 {
-    animation-delay: 2s;
+/* ─────────────────────────────────────────────────────────────
+   BASE LAYER — applied to every element
+   ───────────────────────────────────────────────────────────── */
+@layer base {
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
   }
 
-  .animation-delay-4000 {
-    animation-delay: 4s;
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+    font-optical-sizing: auto;
+    font-weight: 400;
+    line-height: 1.6;
+    min-width: 320px;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: rgb(var(--clr-bg));
+    color: rgb(var(--clr-text));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  /* Focus visible — consistent across all themes */
+  :focus-visible {
+    outline: 2px solid rgb(var(--clr-ring));
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 }
 
-:root {
-  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  color-scheme: light dark;
-  color: #000000;
-  margin: 0;
-  padding: 0;
-  /* overflow-x: hidden; */
-  background-color: white;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-
-body {
-  margin: 0;
-  display: flex;
-  font-family: "Poppins", sans-serif;
-  /* background-color: white; */
-  /* place-items: center; */
-  min-width: 320px;
-  min-height: 100vh;
-  overflow-x: hidden;
-}
-
-/* scrollbar */
-/* Chrome, Edge, Safari */
-::-webkit-scrollbar {
-  width: 12px;
-  /* Width of the vertical scrollbar */
-}
-
-::-webkit-scrollbar-track {
-  background: rgba(0, 0, 0, 0.8);
-  /* Track background */
-}
-
+/* ─────────────────────────────────────────────────────────────
+   SCROLLBAR — themed
+   ───────────────────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb {
-  background-color: rgba(0, 0, 0, 0.5);
-  /* Handle color */
+  background-color: rgb(var(--clr-border));
   border-radius: 10px;
-  /* Rounded corners */
-  border: 3px solid transparent;
-  /* Space around handle */
-  background-clip: content-box;
-  /* Ensures transparency around the handle */
 }
-
-/* Firefox */
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(var(--clr-text-muted));
+}
 * {
   scrollbar-width: thin;
-  /* Scrollbar width */
-  scrollbar-color: rgba(0, 0, 0, 0.5) transparent;
-  /* Handle and track color */
-}
-
-/* IE10+ */
-.scrollable-element {
-  -ms-overflow-style: -ms-autohiding-scrollbar;
-  /* Auto-hiding scrollbar for IE */
+  scrollbar-color: rgb(var(--clr-border)) transparent;
 }
 
 
-/* // Add these custom utilities to your CSS file (e.g., index.css)
-const customStyles=` @layer utilities {
-  .animation-delay-2000 {
-    animation-delay: 2s;
+/* ═══════════════════════════════════════════════════════════════
+   THEME 1 — MIDNIGHT INDIGO
+   Electric indigo + cyan on deep space black. Vibrant, tech-premium.
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-theme="obsidian"][data-mode="dark"],
+[data-theme="obsidian"]:not([data-mode]) {
+  --clr-bg:             4 4 12;
+  --clr-surface:        10 10 24;
+  --clr-surface-alt:    18 18 40;
+  --clr-surface-hover:  28 28 58;
+  --clr-border:         55 55 95;
+  --clr-border-subtle:  28 28 55;
+  --clr-text:           240 240 255;
+  --clr-text-muted:     148 148 190;
+  --clr-text-disabled:  72 72 110;
+  --clr-text-inverse:   4 4 12;
+  --clr-primary:        99 102 241;
+  --clr-primary-hover:  79 70 229;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         6 182 212;
+  --clr-accent-hover:   8 145 178;
+  --clr-accent-fg:      0 0 0;
+  --clr-success:        34 197 94;
+  --clr-warning:        234 179 8;
+  --clr-error:          239 68 68;
+  --clr-info:           99 102 241;
+  --clr-nav:            4 4 12;
+  --clr-ring:           99 102 241;
+}
+
+[data-theme="obsidian"][data-mode="light"] {
+  --clr-bg:             243 244 255;
+  --clr-surface:        255 255 255;
+  --clr-surface-alt:    237 238 254;
+  --clr-surface-hover:  219 220 252;
+  --clr-border:         196 198 240;
+  --clr-border-subtle:  230 231 254;
+  --clr-text:           15 15 40;
+  --clr-text-muted:     72 72 140;
+  --clr-text-disabled:  148 148 200;
+  --clr-text-inverse:   255 255 255;
+  --clr-primary:        79 70 229;
+  --clr-primary-hover:  67 56 202;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         8 145 178;
+  --clr-accent-hover:   7 118 148;
+  --clr-accent-fg:      255 255 255;
+  --clr-success:        22 163 74;
+  --clr-warning:        202 138 4;
+  --clr-error:          220 38 38;
+  --clr-info:           79 70 229;
+  --clr-nav:            255 255 255;
+  --clr-ring:           79 70 229;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   THEME 2 — OCEAN BLUE
+   Sky blue + cyan on deep ocean black. Fresh, clean, limitless.
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-theme="arctic"][data-mode="dark"] {
+  --clr-bg:             2 10 20;
+  --clr-surface:        4 18 36;
+  --clr-surface-alt:    7 28 54;
+  --clr-surface-hover:  10 40 72;
+  --clr-border:         18 65 115;
+  --clr-border-subtle:  7 32 62;
+  --clr-text:           215 240 255;
+  --clr-text-muted:     100 165 220;
+  --clr-text-disabled:  40 95 155;
+  --clr-text-inverse:   2 10 20;
+  --clr-primary:        14 165 233;
+  --clr-primary-hover:  2 132 199;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         6 182 212;
+  --clr-accent-hover:   8 145 178;
+  --clr-accent-fg:      2 10 20;
+  --clr-success:        34 197 94;
+  --clr-warning:        234 179 8;
+  --clr-error:          239 68 68;
+  --clr-info:           14 165 233;
+  --clr-nav:            2 10 20;
+  --clr-ring:           14 165 233;
+}
+
+[data-theme="arctic"][data-mode="light"] {
+  --clr-bg:             238 249 255;
+  --clr-surface:        255 255 255;
+  --clr-surface-alt:    218 244 255;
+  --clr-surface-hover:  195 236 255;
+  --clr-border:         147 215 252;
+  --clr-border-subtle:  220 245 255;
+  --clr-text:           2 12 30;
+  --clr-text-muted:     2 90 155;
+  --clr-text-disabled:  100 170 220;
+  --clr-text-inverse:   255 255 255;
+  --clr-primary:        2 132 199;
+  --clr-primary-hover:  3 105 161;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         8 145 178;
+  --clr-accent-hover:   7 115 142;
+  --clr-accent-fg:      255 255 255;
+  --clr-success:        22 163 74;
+  --clr-warning:        202 138 4;
+  --clr-error:          220 38 38;
+  --clr-info:           2 132 199;
+  --clr-nav:            255 255 255;
+  --clr-ring:           2 132 199;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   THEME 3 — SUNSET
+   Warm orange + coral red on deep dark. Golden hour energy.
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-theme="crimson"][data-mode="dark"] {
+  --clr-bg:             12 5 2;
+  --clr-surface:        22 10 4;
+  --clr-surface-alt:    35 16 6;
+  --clr-surface-hover:  50 24 8;
+  --clr-border:         100 42 12;
+  --clr-border-subtle:  38 18 6;
+  --clr-text:           255 246 236;
+  --clr-text-muted:     220 155 95;
+  --clr-text-disabled:  120 68 28;
+  --clr-text-inverse:   12 5 2;
+  --clr-primary:        249 115 22;
+  --clr-primary-hover:  234 88 12;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         239 68 68;
+  --clr-accent-hover:   220 38 38;
+  --clr-accent-fg:      255 255 255;
+  --clr-success:        34 197 94;
+  --clr-warning:        234 179 8;
+  --clr-error:          239 68 68;
+  --clr-info:           59 130 246;
+  --clr-nav:            12 5 2;
+  --clr-ring:           249 115 22;
+}
+
+[data-theme="crimson"][data-mode="light"] {
+  --clr-bg:             255 247 237;
+  --clr-surface:        255 255 255;
+  --clr-surface-alt:    255 237 213;
+  --clr-surface-hover:  254 222 180;
+  --clr-border:         253 186 116;
+  --clr-border-subtle:  255 242 220;
+  --clr-text:           22 8 2;
+  --clr-text-muted:     154 52 18;
+  --clr-text-disabled:  210 150 100;
+  --clr-text-inverse:   255 255 255;
+  --clr-primary:        234 88 12;
+  --clr-primary-hover:  194 65 8;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         220 38 38;
+  --clr-accent-hover:   185 28 28;
+  --clr-accent-fg:      255 255 255;
+  --clr-success:        22 163 74;
+  --clr-warning:        202 138 4;
+  --clr-error:          220 38 38;
+  --clr-info:           37 99 235;
+  --clr-nav:            255 255 255;
+  --clr-ring:           234 88 12;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   THEME 4 — EMERALD
+   Vibrant emerald + teal on deep forest. Fresh and premium.
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-theme="emerald"][data-mode="dark"] {
+  --clr-bg:             3 15 10;
+  --clr-surface:        5 24 16;
+  --clr-surface-alt:    8 36 24;
+  --clr-surface-hover:  12 50 34;
+  --clr-border:         20 72 48;
+  --clr-border-subtle:  10 36 24;
+  --clr-text:           220 252 236;
+  --clr-text-muted:     110 190 148;
+  --clr-text-disabled:  42 105 72;
+  --clr-text-inverse:   3 15 10;
+  --clr-primary:        4 160 108;
+  --clr-primary-hover:  3 130 88;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         217 119 6;
+  --clr-accent-hover:   180 95 4;
+  --clr-accent-fg:      10 5 2;
+  --clr-success:        34 197 94;
+  --clr-warning:        234 179 8;
+  --clr-error:          239 68 68;
+  --clr-info:           59 130 246;
+  --clr-nav:            3 15 10;
+  --clr-ring:           4 160 108;
+}
+
+[data-theme="emerald"][data-mode="light"] {
+  --clr-bg:             228 252 240;
+  --clr-surface:        255 255 255;
+  --clr-surface-alt:    204 248 224;
+  --clr-surface-hover:  180 240 210;
+  --clr-border:         100 220 160;
+  --clr-border-subtle:  210 250 230;
+  --clr-text:           3 20 12;
+  --clr-text-muted:     10 100 60;
+  --clr-text-disabled:  80 165 115;
+  --clr-text-inverse:   255 255 255;
+  --clr-primary:        3 118 80;
+  --clr-primary-hover:  2 95 65;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         148 72 0;
+  --clr-accent-hover:   118 56 0;
+  --clr-accent-fg:      255 255 255;
+  --clr-success:        22 163 74;
+  --clr-warning:        202 138 4;
+  --clr-error:          220 38 38;
+  --clr-info:           37 99 235;
+  --clr-nav:            255 255 255;
+  --clr-ring:           3 118 80;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   THEME 5 — ROSE GOLD
+   Rose + warm gold on deep warm black. Luxurious and bold.
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-theme="auric"][data-mode="dark"] {
+  --clr-bg:             14 5 7;
+  --clr-surface:        26 8 14;
+  --clr-surface-alt:    40 12 22;
+  --clr-surface-hover:  56 17 30;
+  --clr-border:         105 25 50;
+  --clr-border-subtle:  44 12 24;
+  --clr-text:           255 240 246;
+  --clr-text-muted:     220 130 158;
+  --clr-text-disabled:  120 55 80;
+  --clr-text-inverse:   14 5 7;
+  --clr-primary:        244 63 94;
+  --clr-primary-hover:  225 29 72;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         251 191 36;
+  --clr-accent-hover:   245 158 11;
+  --clr-accent-fg:      14 5 7;
+  --clr-success:        34 197 94;
+  --clr-warning:        234 179 8;
+  --clr-error:          239 68 68;
+  --clr-info:           59 130 246;
+  --clr-nav:            14 5 7;
+  --clr-ring:           244 63 94;
+}
+
+[data-theme="auric"][data-mode="light"] {
+  --clr-bg:             255 241 244;
+  --clr-surface:        255 255 255;
+  --clr-surface-alt:    255 228 234;
+  --clr-surface-hover:  255 210 220;
+  --clr-border:         253 164 175;
+  --clr-border-subtle:  255 236 240;
+  --clr-text:           20 4 9;
+  --clr-text-muted:     136 19 55;
+  --clr-text-disabled:  210 130 148;
+  --clr-text-inverse:   255 255 255;
+  --clr-primary:        225 29 72;
+  --clr-primary-hover:  190 18 60;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         180 83 9;
+  --clr-accent-hover:   148 68 6;
+  --clr-accent-fg:      255 255 255;
+  --clr-success:        22 163 74;
+  --clr-warning:        202 138 4;
+  --clr-error:          220 38 38;
+  --clr-info:           37 99 235;
+  --clr-nav:            255 255 255;
+  --clr-ring:           225 29 72;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   THEME 6 — PURPLE HAZE
+   Vibrant purple + hot pink on deep dark violet. Bold editorial.
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-theme="purplehaze"][data-mode="dark"],
+[data-theme="purplehaze"]:not([data-mode]) {
+  --clr-bg:             8 4 13;
+  --clr-surface:        15 7 25;
+  --clr-surface-alt:    24 11 40;
+  --clr-surface-hover:  34 16 56;
+  --clr-border:         65 25 105;
+  --clr-border-subtle:  28 11 48;
+  --clr-text:           250 238 255;
+  --clr-text-muted:     190 135 230;
+  --clr-text-disabled:  100 60 145;
+  --clr-text-inverse:   8 4 13;
+  --clr-primary:        168 85 247;
+  --clr-primary-hover:  147 51 234;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         236 72 153;
+  --clr-accent-hover:   219 39 119;
+  --clr-accent-fg:      255 255 255;
+  --clr-success:        34 197 94;
+  --clr-warning:        234 179 8;
+  --clr-error:          239 68 68;
+  --clr-info:           168 85 247;
+  --clr-nav:            8 4 13;
+  --clr-ring:           168 85 247;
+}
+
+[data-theme="purplehaze"][data-mode="light"] {
+  --clr-bg:             250 245 255;
+  --clr-surface:        255 255 255;
+  --clr-surface-alt:    243 232 255;
+  --clr-surface-hover:  233 213 255;
+  --clr-border:         216 180 254;
+  --clr-border-subtle:  245 236 255;
+  --clr-text:           12 4 25;
+  --clr-text-muted:     107 33 168;
+  --clr-text-disabled:  188 155 235;
+  --clr-text-inverse:   255 255 255;
+  --clr-primary:        147 51 234;
+  --clr-primary-hover:  124 28 212;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         219 39 119;
+  --clr-accent-hover:   190 24 93;
+  --clr-accent-fg:      255 255 255;
+  --clr-success:        22 163 74;
+  --clr-warning:        202 138 4;
+  --clr-error:          220 38 38;
+  --clr-info:           147 51 234;
+  --clr-nav:            255 255 255;
+  --clr-ring:           147 51 234;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════
+   UNIVERSAL LIGHT MODE BASE — specificity 0-2-1
+   html[data-theme][data-mode="light"] beats the per-theme blocks
+   which are only 0-2-0 (no element selector). This guarantees the
+   neutral palette wins and tinted backgrounds are erased.
+   ═══════════════════════════════════════════════════════════════ */
+
+html[data-theme][data-mode="light"] {
+  /* Surfaces — always neutral */
+  --clr-bg:             248 250 252;
+  --clr-surface:        255 255 255;
+  --clr-surface-alt:    241 245 249;
+  --clr-surface-hover:  226 232 240;
+
+  /* Borders */
+  --clr-border:         203 213 225;
+  --clr-border-subtle:  241 245 249;
+
+  /* Text */
+  --clr-text:           15 23 42;
+  --clr-text-muted:     71 85 105;
+  --clr-text-disabled:  148 163 184;
+  --clr-text-inverse:   255 255 255;
+
+  /* Nav */
+  --clr-nav:            255 255 255;
+
+  /* Semantic — consistent across all light themes */
+  --clr-success: 22 163 74;
+  --clr-warning: 202 138 4;
+  --clr-error:   220 38 38;
+}
+
+/*
+  Per-theme LIGHT overrides — only primary/accent/ring differ.
+  These selectors have higher specificity than [data-mode="light"]
+  so they win for the colors listed here.
+*/
+
+/* Per-theme: also 0-2-1, comes AFTER universal → wins for primary/accent/ring */
+html[data-theme="obsidian"][data-mode="light"] {
+  --clr-primary:        79 70 229;
+  --clr-primary-hover:  67 56 202;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         6 182 212;
+  --clr-accent-hover:   8 145 178;
+  --clr-accent-fg:      255 255 255;
+  --clr-info:           79 70 229;
+  --clr-ring:           79 70 229;
+}
+html[data-theme="arctic"][data-mode="light"] {
+  --clr-primary:        2 132 199;
+  --clr-primary-hover:  3 105 161;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         6 182 212;
+  --clr-accent-hover:   8 145 178;
+  --clr-accent-fg:      255 255 255;
+  --clr-info:           2 132 199;
+  --clr-ring:           2 132 199;
+}
+html[data-theme="purplehaze"][data-mode="light"] {
+  --clr-primary:        147 51 234;
+  --clr-primary-hover:  124 28 212;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         219 39 119;
+  --clr-accent-hover:   190 24 93;
+  --clr-accent-fg:      255 255 255;
+  --clr-info:           147 51 234;
+  --clr-ring:           147 51 234;
+}
+html[data-theme="emerald"][data-mode="light"] {
+  --clr-primary:        5 150 105;
+  --clr-primary-hover:  3 120 86;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         13 148 136;
+  --clr-accent-hover:   11 120 110;
+  --clr-accent-fg:      255 255 255;
+  --clr-info:           5 150 105;
+  --clr-ring:           5 150 105;
+}
+html[data-theme="crimson"][data-mode="light"] {
+  --clr-primary:        234 88 12;
+  --clr-primary-hover:  194 65 8;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         220 38 38;
+  --clr-accent-hover:   185 28 28;
+  --clr-accent-fg:      255 255 255;
+  --clr-info:           234 88 12;
+  --clr-ring:           234 88 12;
+}
+html[data-theme="auric"][data-mode="light"] {
+  --clr-primary:        225 29 72;
+  --clr-primary-hover:  190 18 60;
+  --clr-primary-fg:     255 255 255;
+  --clr-accent:         180 83 9;
+  --clr-accent-hover:   148 68 6;
+  --clr-accent-fg:      255 255 255;
+  --clr-info:           225 29 72;
+  --clr-ring:           225 29 72;
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   UTILITY LAYER — custom utilities
+   ───────────────────────────────────────────────────────────── */
+@layer utilities {
+
+  /* Animation delays */
+  .animation-delay-100  { animation-delay: 100ms; }
+  .animation-delay-200  { animation-delay: 200ms; }
+  .animation-delay-300  { animation-delay: 300ms; }
+  .animation-delay-400  { animation-delay: 400ms; }
+  .animation-delay-500  { animation-delay: 500ms; }
+  .animation-delay-600  { animation-delay: 600ms; }
+  .animation-delay-800  { animation-delay: 800ms; }
+  .animation-delay-1000 { animation-delay: 1000ms; }
+  .animation-delay-2000 { animation-delay: 2000ms; }
+  .animation-delay-4000 { animation-delay: 4000ms; }
+
+  /* Gradient text */
+  .text-gradient-primary {
+    @apply text-transparent bg-clip-text;
+    background-image: linear-gradient(
+      135deg,
+      rgb(var(--clr-primary)),
+      rgb(var(--clr-accent))
+    );
   }
-} */
 
-.chat-container {
-  @apply flex h-screen bg-gray-100;
-}
-
-.chat-list {
-  @apply w-full md:w-1/3 lg:w-1/4 bg-white border-r border-gray-200 overflow-y-auto;
-}
-
-.chat-box {
-  @apply flex-1 flex flex-col;
-}
-
-.message-bubble {
-  @apply max-w-xs md:max-w-md p-3 rounded-lg my-2;
-}
-
-.message-bubble.sent {
-  @apply bg-blue-500 text-white ml-auto rounded-br-none;
-}
-
-.message-bubble.received {
-  @apply bg-gray-200 text-gray-800 mr-auto rounded-bl-none;
-}
-
-@keyframes cardFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
+  /* Glass morphism surface */
+  .glass {
+    background: rgb(var(--clr-surface) / 0.72);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    border: 1px solid rgb(var(--clr-border) / 0.6);
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes bounceIn {
-
-  0%,
-  20%,
-  50%,
-  80%,
-  100% {
-    transform: translateY(0);
+  .glass-nav {
+    background: rgb(var(--clr-nav) / 0.90);
+    backdrop-filter: blur(24px) saturate(1.8);
+    -webkit-backdrop-filter: blur(24px) saturate(1.8);
   }
 
-  40% {
-    transform: translateY(-2px);
+  /* Thin top border accent line used as page-section separator */
+  .section-top-accent::before {
+    content: '';
+    display: block;
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgb(var(--clr-primary) / 0.5), transparent);
   }
 
-  60% {
-    transform: translateY(-1px);
+  /* Skeleton shimmer */
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      rgb(var(--clr-surface-alt)) 0%,
+      rgb(var(--clr-surface-hover)) 50%,
+      rgb(var(--clr-surface-alt)) 100%
+    );
+    background-size: 400px 100%;
+    animation: shimmer 1.8s infinite linear;
+  }
+
+  /* Neon glow on interactive elements */
+  .glow-primary { box-shadow: 0 0 18px rgb(var(--clr-primary) / 0.4); }
+  .glow-accent  { box-shadow: 0 0 18px rgb(var(--clr-accent)  / 0.4); }
+
+  /* Hide scrollbar while keeping scroll behaviour */
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  /* Smooth theme transition on every element */
+  .theme-transition {
+    transition:
+      background-color 0.25s ease,
+      border-color     0.25s ease,
+      color            0.25s ease,
+      box-shadow       0.25s ease;
   }
 }
 
-@keyframes slideIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
+
+/* ─────────────────────────────────────────────────────────────
+   COMPONENTS LAYER — reusable class groups
+   ───────────────────────────────────────────────────────────── */
+@layer components {
+
+  /* Page wrapper — every page uses this */
+  .page-wrapper {
+    @apply min-h-screen bg-theme-bg text-theme-text theme-transition;
   }
 
-  to {
-    opacity: 1;
-    transform: scale(1);
+  /* Section container */
+  .section-container {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  /* Card base */
+  .card-base {
+    @apply bg-theme-surface border border-theme-border rounded-2xl
+           shadow-card theme-transition;
+  }
+
+  /* Input base */
+  .input-base {
+    @apply w-full bg-theme-surface-alt border border-theme-border
+           text-theme-text placeholder:text-theme-text-disabled
+           rounded-xl px-4 py-3 text-sm
+           outline-none transition-all duration-200
+           focus:border-theme-ring focus:ring-2 focus:ring-theme-ring/25
+           disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  /* Label base */
+  .label-base {
+    @apply block text-sm font-medium text-theme-text-muted mb-1.5;
+  }
+
+  /* Section heading */
+  .section-heading {
+    @apply text-3xl sm:text-4xl font-bold text-theme-text tracking-tight;
+  }
+
+  .section-subheading {
+    @apply text-base sm:text-lg text-theme-text-muted mt-3 max-w-2xl;
+  }
+
+  /* Chat (retained from original) */
+  .chat-container { @apply flex h-screen bg-theme-bg; }
+  .chat-list      { @apply w-full md:w-1/3 lg:w-1/4 bg-theme-surface border-r border-theme-border overflow-y-auto; }
+  .chat-box       { @apply flex-1 flex flex-col; }
+
+  .message-bubble {
+    @apply max-w-xs md:max-w-md px-4 py-2.5 rounded-2xl my-1 text-sm;
+  }
+  .message-bubble.sent {
+    @apply bg-theme-primary text-theme-primary-fg ml-auto rounded-br-sm;
+  }
+  .message-bubble.received {
+    @apply bg-theme-surface-alt text-theme-text mr-auto rounded-bl-sm;
   }
 }
 
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
+/* ─────────────────────────────────────────────────────────────
+   DARK MODE — depth via shadows, not visible borders
+   Cards float on dark backgrounds using shadow depth
+   ───────────────────────────────────────────────────────────── */
 
-  to {
-    opacity: 1;
-  }
+/* Globally reduce all border visibility in dark mode */
+[data-theme][data-mode="dark"] {
+  --clr-border:        40 40 55;
+  --clr-border-subtle: 25 25 38;
 }
 
-.animate-cardFadeIn {
-  animation: cardFadeIn 0.4s ease-out forwards;
+/* Cards: no hard border line, shadow creates the shape */
+[data-mode="dark"] .card-base {
+  border-color: transparent;
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.07),
+    0 4px 24px rgba(0, 0, 0, 0.55),
+    0 1px 0  rgba(255, 255, 255, 0.05) inset;
+}
+[data-mode="dark"] .card-base:hover {
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.11),
+    0 8px 36px rgba(0, 0, 0, 0.65),
+    0 1px 0  rgba(255, 255, 255, 0.07) inset;
 }
 
-.animate-bounceIn {
-  animation: bounceIn 0.5s ease-in-out;
+/* Admin panel + dark surfaces: same depth treatment */
+[data-mode="dark"] .bg-theme-surface {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
 }
 
-.animate-slideIn {
-  animation: slideIn 0.3s ease-out;
+/* Keep input borders visible (usability) but subtle */
+[data-mode="dark"] .input-base {
+  border-color: rgba(255, 255, 255, 0.1);
+}
+[data-mode="dark"] .input-base:focus {
+  border-color: rgb(var(--clr-ring));
 }
 
-.animate-fade {
-  animation: fade 0.3s ease-out;
+/* Table borders in dark mode */
+[data-mode="dark"] table {
+  --table-border: rgba(255, 255, 255, 0.07);
+}
+
+
+/* ─────────────────────────────────────────────────────────────
+   FULLCALENDAR — override to match active theme
+   ───────────────────────────────────────────────────────────── */
+.crsm-calendar .fc {
+  --fc-border-color:              rgb(var(--clr-border));
+  --fc-page-bg-color:             rgb(var(--clr-surface));
+  --fc-neutral-bg-color:          rgb(var(--clr-surface-alt));
+  --fc-list-event-hover-bg-color: rgb(var(--clr-surface-hover));
+  --fc-today-bg-color:            rgb(var(--clr-primary) / 0.08);
+  font-family: inherit;
+  font-size: 0.8125rem;
+}
+
+.crsm-calendar .fc-toolbar-title {
+  font-size: 0.9rem !important;
+  font-weight: 600;
+  color: rgb(var(--clr-text));
+}
+
+.crsm-calendar .fc-col-header-cell-cushion,
+.crsm-calendar .fc-daygrid-day-number {
+  color: rgb(var(--clr-text-muted));
+  font-size: 0.75rem;
+  text-decoration: none;
+}
+
+.crsm-calendar .fc-button {
+  background: rgb(var(--clr-surface-alt)) !important;
+  border: 1px solid rgb(var(--clr-border)) !important;
+  color: rgb(var(--clr-text)) !important;
+  font-size: 0.75rem !important;
+  padding: 0.25rem 0.6rem !important;
+  border-radius: 0.5rem !important;
+  box-shadow: none !important;
+  transition: background 0.15s;
+}
+
+.crsm-calendar .fc-button:hover {
+  background: rgb(var(--clr-surface-hover)) !important;
+}
+
+.crsm-calendar .fc-button-active {
+  background: rgb(var(--clr-primary)) !important;
+  color: rgb(var(--clr-primary-fg)) !important;
+  border-color: rgb(var(--clr-primary)) !important;
 }

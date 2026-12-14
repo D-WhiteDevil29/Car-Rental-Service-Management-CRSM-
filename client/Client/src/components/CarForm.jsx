@@ -1,282 +1,298 @@
+import { API_URL } from '../App.jsx';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import { storage } from '../components/FirebaseConfig.js';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-// import toast from 'react-hot-toast';
-import { toast } from 'react-toastify';
+import {
+  Car, IndianRupee, Calendar, Palette, Hash, Upload,
+  X, Image as ImageIcon, CheckCircle2, Sparkles,
+} from 'lucide-react';
+import { Button, Input, toast } from './ui/index.js';
+
+const CAR_TYPES = ['Sedan', 'SUV', 'Hatchback', 'Luxury', 'Convertible', 'MPV', 'Pickup', 'Other'];
+
+const FIELDS = [
+  { name: 'company',       label: 'Brand / Company',    icon: Car,           type: 'text',   placeholder: 'e.g. Toyota', required: true },
+  { name: 'model',         label: 'Model',              icon: Car,           type: 'text',   placeholder: 'e.g. Fortuner', required: true },
+  { name: 'year',          label: 'Year',               icon: Calendar,      type: 'number', placeholder: 'e.g. 2024', required: true },
+  { name: 'color',         label: 'Color',              icon: Palette,       type: 'text',   placeholder: 'e.g. Pearl White' },
+  { name: 'price_per_day', label: 'Price per Day (₹)',  icon: IndianRupee,   type: 'number', placeholder: 'e.g. 2500', required: true },
+  { name: 'number_plate',  label: 'Registration No.',   icon: Hash,          type: 'text',   placeholder: 'e.g. MH12AB1234', required: true },
+];
 
 const CarForm = () => {
-  const [carData, setCarData] = useState({
-    company: '',
-    model: '',
-    year: '',
-    type: '',
-    color: '',
-    price_per_day: '',
-    number_plate: '',
-  });
-  const [bannerImage, setBannerImage] = useState(null);
-  const [bannerImagePreview, setBannerImagePreview] = useState('');
-  const [images, setImages] = useState([]);
-  const [imagesPreviews, setImagesPreviews] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const navigate = useNavigate();
+  const [data,            setData]            = useState({ company: '', model: '', year: '', type: 'SUV', color: '', price_per_day: '', number_plate: '' });
+  const [bannerImage,     setBannerImage]     = useState(null);
+  const [bannerPreview,   setBannerPreview]   = useState('');
+  const [images,          setImages]          = useState([]);
+  const [imagePreviews,   setImagePreviews]   = useState([]);
+  const [loading,         setLoading]         = useState(false);
+  const [submitted,       setSubmitted]       = useState(false);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setCarData((prev) => ({ ...prev, [name]: value }));
+  const handleChange = e => setData(p => ({ ...p, [e.target.name]: e.target.value }));
+
+  const handleBanner = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    setBannerImage(f);
+    setBannerPreview(URL.createObjectURL(f));
   };
 
-  const handleFileChange = (e) => {
-    const { name, files } = e.target;
-    if (name === 'banner_image') {
-      const file = files[0];
-      setBannerImage(file);
-      setBannerImagePreview(URL.createObjectURL(file));
-    } else if (name === 'images') {
-      const selectedImages = Array.from(files);
-      setImages(selectedImages);
-      setImagesPreviews(selectedImages.map((file) => URL.createObjectURL(file)));
-    }
+  const handleImages = e => {
+    const files = Array.from(e.target.files);
+    setImages(files);
+    setImagePreviews(files.map(f => URL.createObjectURL(f)));
   };
 
-  const handleImageRemove = (index) => {
-    setImages(images.filter((_, i) => i !== index));
-    setImagesPreviews(imagesPreviews.filter((_, i) => i !== index));
+  const removeImage = i => {
+    setImages(a => a.filter((_, idx) => idx !== i));
+    setImagePreviews(a => a.filter((_, idx) => idx !== i));
   };
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async e => {
     e.preventDefault();
     setLoading(true);
-    setError('');
-
     try {
-      let bannerImageUrl = '';
+      let bannerUrl = '';
       if (bannerImage) {
-        const bannerImageRef = ref(storage, `cars/${bannerImage.name}`);
-        await uploadBytes(bannerImageRef, bannerImage);
-        bannerImageUrl = await getDownloadURL(bannerImageRef);
+        const r = ref(storage, `cars/${Date.now()}_${bannerImage.name}`);
+        await uploadBytes(r, bannerImage);
+        bannerUrl = await getDownloadURL(r);
       }
-
-      const imageUrls = [];
-      for (let img of images) {
-        const imgRef = ref(storage, `cars/${img.name}`);
-        await uploadBytes(imgRef, img);
-        const imageUrl = await getDownloadURL(imgRef);
-        imageUrls.push(imageUrl);
+      const imgUrls = [];
+      for (const img of images) {
+        const r = ref(storage, `cars/${Date.now()}_${img.name}`);
+        await uploadBytes(r, img);
+        imgUrls.push(await getDownloadURL(r));
       }
-
-      const response = await fetch('http://localhost:3000/admin/add-car', {
+      const res = await fetch(`${API_URL}/admin/add-car`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...carData,
-          banner_image_url: bannerImageUrl,
-          images_urls: imageUrls,
-        }),
+        body: JSON.stringify({ ...data, banner_image_url: bannerUrl, images_urls: imgUrls }),
       });
-
-      if (!response.ok) {
-        toast.error('Failed to submit car data !!!');
-        throw new Error('Failed to submit car data');
-      }
-
-      toast.success('New car added successfully !!!');
-
-      setCarData({
-        company: '',
-        model: '',
-        year: '',
-        type: '',
-        color: '',
-        price_per_day: '',
-        number_plate: '',
-      });
-      setBannerImage(null);
-      setBannerImagePreview('');
-      setImages([]);
-      setImagesPreviews([]);
-    } catch (error) {
-      setError(error.message);
+      if (!res.ok) throw new Error((await res.json()).message || 'Failed to add vehicle');
+      setSubmitted(true);
+      toast.success('Vehicle added to fleet!');
+      setTimeout(() => navigate('/admin-dashboard'), 1200);
+    } catch (err) {
+      toast.error(err.message);
     } finally {
       setLoading(false);
     }
   };
 
-  return (
-    <div className="p-4 md:p-10 w-screen -mt-2 bg-gradient-to-b from-gray-900 via-purple-900 to-indigo-900 flex justify-center items-center">
-      <form
-        onSubmit={handleSubmit}
-        className="bg-white bg-opacity-10 backdrop-blur-md p-6 md:p-10 rounded-2xl shadow-xl w-full md:w-3/4 lg:w-2/3 space-y-8 transform transition duration-700"
-      >
-        <h2 className="text-4xl font-extrabold text-white text-center drop-shadow-lg">Add New Car</h2>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Company</label>
-          <input
-            type="text"
-            name="company"
-            value={carData.company}
-            onChange={handleChange}
-            placeholder="Enter Company Name"
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Model</label>
-          <input
-            type="text"
-            name="model"
-            value={carData.model}
-            onChange={handleChange}
-            placeholder="Enter Model"
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Year</label>
-          <input
-            type="number"
-            name="year"
-            value={carData.year}
-            onChange={handleChange}
-            placeholder="Enter Year"
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Type</label>
-          <input
-            type="text"
-            name="type"
-            value={carData.type}
-            onChange={handleChange}
-            placeholder="Enter Type"
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Color</label>
-          <input
-            type="text"
-            name="color"
-            value={carData.color}
-            onChange={handleChange}
-            placeholder="Enter Color"
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Price per Day</label>
-          <input
-            type="number"
-            name="price_per_day"
-            value={carData.price_per_day}
-            onChange={handleChange}
-            placeholder="Enter Price per Day"
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Number Plate</label>
-          <input
-            type="text"
-            name="number_plate"
-            value={carData.number_plate}
-            onChange={handleChange}
-            placeholder="Enter Number Plate"
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-            required
-          />
-        </div>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Banner Image</label>
-          <input
-            type="file"
-            name="banner_image"
-            onChange={handleFileChange}
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-          />
-          {bannerImagePreview && (
-            <div className="relative mt-4">
-              <img
-                src={bannerImagePreview}
-                alt="Banner Preview"
-                className="w-full h-auto rounded-lg shadow-lg transform transition duration-500 hover:scale-105"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setBannerImage(null);
-                  setBannerImagePreview('');
-                }}
-                className="absolute top-2 right-2 w-9 h-9 bg-red-500 text-white p-2 rounded-full hover:bg-red-700 transition duration-300"
-              >
-                &times;
-              </button>
-            </div>
-          )}
-        </div>
-
-        <div>
-          <label className="block text-white font-semibold mb-2">Car Images</label>
-          <input
-            type="file"
-            name="images"
-            multiple
-            onChange={handleFileChange}
-            className="w-full px-4 py-3 bg-gray-900 text-white placeholder-gray-500 border border-gray-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300"
-          />
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mt-4">
-            {imagesPreviews.map((preview, index) => (
-              <div key={index} className="relative">
-                <img
-                  src={preview}
-                  alt={`Preview ${index + 1}`}
-                  className="w-full h-auto rounded-lg shadow-lg transform transition duration-500 hover:scale-105"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleImageRemove(index)}
-                  className="absolute top-2 right-2 w-9 h-9 bg-red-500 text-white p-2 rounded-full hover:bg-red-700 transition duration-300"
-                >
-                  &times;
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className='flex text-center'>
-        <button
-          type="submit"
-          className="w-full md:w-auto md:px-20 mx-auto py-3 bg-purple-600 text-white font-semibold rounded-lg shadow-lg hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-500 transition duration-300 transform hover:scale-105"
-          disabled={loading}
+  if (submitted) {
+    return (
+      <div className="page-wrapper flex items-center justify-center min-h-screen">
+        <motion.div
+          initial={{ scale: 0.8, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+          className="text-center"
         >
-          {loading ? 'Submitting...' : 'Submit'}
-        </button>
-        </div>
+          <div className="relative w-24 h-24 mx-auto mb-6">
+            <div className="absolute inset-0 bg-theme-success/20 rounded-full blur-2xl animate-pulse-slow" />
+            <div className="relative w-24 h-24 rounded-3xl bg-theme-success/15 border border-theme-success/30 flex items-center justify-center">
+              <CheckCircle2 size={40} className="text-theme-success" />
+            </div>
+          </div>
+          <h2 className="text-2xl font-black text-theme-text">Vehicle Added!</h2>
+          <p className="text-sm text-theme-text-muted mt-2">Redirecting to admin panel…</p>
+        </motion.div>
+      </div>
+    );
+  }
 
-        {error && (
-          <p className="text-red-500 text-center font-semibold mt-4">
-            {error}
-          </p>
-        )}
-      </form>
+  return (
+    <div className="page-wrapper py-8">
+      <div className="section-container max-w-3xl">
+
+        {/* Page header */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0  }}
+          transition={{ duration: 0.5 }}
+          className="mb-8"
+        >
+          <div className="flex items-center gap-3 mb-2">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-theme-primary to-theme-accent flex items-center justify-center">
+              <Sparkles size={18} className="text-theme-primary-fg" />
+            </div>
+            <div>
+              <h1 className="text-2xl font-black text-theme-text tracking-tight">Add New Vehicle</h1>
+              <p className="text-sm text-theme-text-muted">Expand the fleet with a new car</p>
+            </div>
+          </div>
+        </motion.div>
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+
+          {/* Vehicle details card */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0  }}
+            transition={{ duration: 0.5, delay: 0.05 }}
+            className="bg-theme-surface border border-theme-border rounded-3xl overflow-hidden"
+          >
+            <div className="px-6 py-4 border-b border-theme-border flex items-center gap-3"
+              style={{ background: 'linear-gradient(to right, rgb(var(--clr-primary)/0.06), transparent)' }}>
+              <Car size={18} className="text-theme-primary" />
+              <h2 className="text-sm font-bold text-theme-text">Vehicle Details</h2>
+            </div>
+            <div className="p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                {FIELDS.map(({ name, label, icon: Icon, type, placeholder, required }) => (
+                  <CFAnimatedField
+                    key={name}
+                    label={`${label}${required ? ' *' : ''}`}
+                    icon={<Icon size={15} />}
+                    type={type}
+                    name={name}
+                    value={data[name]}
+                    onChange={handleChange}
+                    placeholder={placeholder}
+                  />
+                ))}
+                <div>
+                  <label className="label-base">Vehicle Type<span className="text-theme-error ml-0.5">*</span></label>
+                  <select name="type" value={data.type} onChange={handleChange} className="input-base text-sm" required>
+                    {CAR_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                  </select>
+                </div>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Images card */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0  }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="bg-theme-surface border border-theme-border rounded-3xl overflow-hidden"
+          >
+            <div className="px-6 py-4 border-b border-theme-border flex items-center gap-3"
+              style={{ background: 'linear-gradient(to right, rgb(var(--clr-accent)/0.06), transparent)' }}>
+              <ImageIcon size={18} className="text-theme-accent" />
+              <h2 className="text-sm font-bold text-theme-text">Images</h2>
+            </div>
+            <div className="p-6 space-y-6">
+
+              {/* Banner */}
+              <div>
+                <label className="label-base">Banner Image</label>
+                <label className={[
+                  'mt-1.5 flex flex-col items-center justify-center h-40 rounded-2xl border-2 border-dashed cursor-pointer transition-all duration-200 overflow-hidden',
+                  bannerPreview
+                    ? 'border-theme-primary/40'
+                    : 'border-theme-border hover:border-theme-primary/50 hover:bg-theme-primary/[0.03]',
+                ].join(' ')}>
+                  <input type="file" accept="image/*" onChange={handleBanner} className="sr-only" />
+                  {bannerPreview ? (
+                    <img src={bannerPreview} alt="" className="w-full h-full object-contain p-4" />
+                  ) : (
+                    <div className="flex flex-col items-center gap-2 text-theme-text-muted">
+                      <div className="w-12 h-12 rounded-2xl bg-theme-surface-alt border border-theme-border flex items-center justify-center">
+                        <Upload size={20} className="text-theme-text-disabled" />
+                      </div>
+                      <p className="text-sm font-medium">Click to upload banner</p>
+                      <p className="text-xs text-theme-text-disabled">PNG, JPG up to 10MB</p>
+                    </div>
+                  )}
+                </label>
+                {bannerPreview && (
+                  <button type="button" onClick={() => { setBannerImage(null); setBannerPreview(''); }}
+                    className="mt-2 text-xs text-theme-error hover:underline flex items-center gap-1">
+                    <X size={12} /> Remove banner
+                  </button>
+                )}
+              </div>
+
+              {/* Additional images */}
+              <div>
+                <label className="label-base">Additional Images</label>
+                <label className="mt-1.5 flex items-center justify-center h-20 rounded-2xl border-2 border-dashed border-theme-border hover:border-theme-primary/50 hover:bg-theme-primary/[0.03] cursor-pointer transition-all duration-200">
+                  <input type="file" accept="image/*" multiple onChange={handleImages} className="sr-only" />
+                  <div className="flex items-center gap-2 text-theme-text-muted">
+                    <Upload size={16} />
+                    <span className="text-sm">Upload multiple images</span>
+                  </div>
+                </label>
+                <AnimatePresence>
+                  {imagePreviews.length > 0 && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      className="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-3"
+                    >
+                      {imagePreviews.map((src, i) => (
+                        <div key={i} className="relative group aspect-square">
+                          <img src={src} alt="" className="w-full h-full object-cover rounded-xl" />
+                          <button type="button" onClick={() => removeImage(i)}
+                            className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                            <X size={11} />
+                          </button>
+                        </div>
+                      ))}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          </motion.div>
+
+          {/* Actions */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.2 }}
+            className="flex gap-3 justify-end"
+          >
+            <Button type="button" variant="secondary" onClick={() => navigate('/admin-dashboard')}>Cancel</Button>
+            <Button type="submit" loading={loading} size="lg"
+              iconLeft={<Sparkles size={16} />}>
+              Add to Fleet
+            </Button>
+          </motion.div>
+        </form>
+      </div>
     </div>
   );
+};
+
+const CFAnimatedField = ({ label, icon, type, name, value, onChange, placeholder }) => {
+  const [focused, setFocused] = useState(false);
+  return (
+    <motion.div whileHover={{ y: -1 }} transition={{ type: 'spring', stiffness: 400, damping: 28 }}>
+      <label className="label-base">{label}</label>
+      <div className="relative">
+        <motion.span
+          className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+          animate={{ color: focused ? 'rgb(var(--clr-primary))' : 'rgb(var(--clr-text-disabled))' }}
+          transition={{ duration: 0.18 }}
+        >
+          {icon}
+        </motion.span>
+        <motion.input
+          name={name} type={type} value={value} onChange={onChange} placeholder={placeholder}
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+          animate={{
+            borderColor: focused ? 'rgb(var(--clr-ring))' : 'rgb(var(--clr-border))',
+            boxShadow:   focused ? '0 0 0 3px rgb(var(--clr-ring)/0.14)' : 'none',
+          }}
+          transition={{ duration: 0.18 }}
+          className="w-full pl-10 pr-4 py-3 text-sm bg-theme-surface-alt text-theme-text rounded-xl border outline-none placeholder:text-theme-text-disabled"
+        />
+      </div>
+    </motion.div>
+  );
+};
+
+import PropTypes from 'prop-types';
+CFAnimatedField.propTypes = {
+  label: PropTypes.string, icon: PropTypes.node, type: PropTypes.string,
+  name: PropTypes.string, value: PropTypes.any, onChange: PropTypes.func, placeholder: PropTypes.string,
 };
 
 export default CarForm;

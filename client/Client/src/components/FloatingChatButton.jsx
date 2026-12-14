@@ -1,3 +1,4 @@
+import { API_URL } from '../App.jsx';
 // frontend/src/components/FloatingChatButton.jsx
 import { useState, useEffect } from 'react';
 // import PropTypes from 'prop-types';
@@ -31,7 +32,7 @@ const FloatingChatButton = () => {
 
     try {
       const response = await axios.post(
-        'http://localhost:3000/api/chat/start',
+        API_URL + '/api/chat/start',
         {},
         { headers: { Authorization: `Bearer ${token}` } }
       );

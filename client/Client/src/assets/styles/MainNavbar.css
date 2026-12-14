@@ -1,16 +1,5 @@
-.nav-item {
-    margin-left: 3rem;
-    cursor: pointer;
-    color: white;
-}
-
-.navbar.navbar-scrolling {
-    /* background-color: rgba(0, 0, 0, 0.98); */
-    background-color: #010006;
-    /* Adjust opacity as needed */
-}
-
-.navbar.darkbg {
-    /* background-color: rgba(0, 0, 0, 0.98); */
-    background-color: #010006;
-}
+/*
+ * MainNavbar.css
+ * All meaningful styles are now in Tailwind classes + index.css glass-nav utility.
+ * This file is kept for any residual overrides.
+ */

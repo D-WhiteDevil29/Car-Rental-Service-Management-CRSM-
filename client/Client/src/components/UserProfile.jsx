@@ -1,176 +1,232 @@
-import { useState, useEffect } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import {
-    faUser,
-    faEnvelope,
-    faIdCard,
-    faCar,
-    faIdBadge,
-    faEdit,
-    faSave,
-    faSun,
-    faMoon,
-} from "@fortawesome/free-solid-svg-icons";
+import { API_URL } from '../App.jsx';
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { User, Mail, Shield, Camera, Car, ClipboardList, Settings, KeyRound, Bell } from 'lucide-react';
+import { Button, Input, Card, Skeleton, Badge, toast } from './ui/index.js';
+
+const TABS = [
+  { key: 'profile',  label: 'Profile',  icon: User },
+  { key: 'security', label: 'Security', icon: KeyRound },
+  { key: 'notifications', label: 'Notifications', icon: Bell },
+];
 
 const UserProfile = () => {
-    const [editMode, setEditMode] = useState(false);
-    const [theme, setTheme] = useState("light");
-    const [userData, setUserData] = useState(null);
-    const [errors, setErrors] = useState({});
+  const [activeTab, setActiveTab] = useState('profile');
+  const [userData,  setUserData]  = useState(null);
+  const [loading,   setLoading]   = useState(true);
+  const [editing,   setEditing]   = useState(false);
+  const [form,      setForm]      = useState({});
+  const [passwords, setPasswords] = useState({ current: '', newPass: '', confirm: '' });
+  const [notifPrefs, setNotifPrefs] = useState({ email: true, push: true, sms: false });
 
-    // Retrieve user ID from localStorage
-    const userId = JSON.parse(localStorage.getItem("loggedInUser"))._id;
+  const userId = JSON.parse(localStorage.getItem('loggedInUser') || '{}')._id;
 
-    // Fetch user data from API
-    useEffect(() => {
-        if (!userId) {
-            console.error("No logged-in user found");
-            return;
-        }
-
-        const fetchUserData = async () => {
-            try {
-                const response = await fetch(`http://localhost:3000/auth/current-user/${userId}`, {
-                    credentials: "include",
-                });
-
-                if (!response.ok) throw new Error("Failed to fetch user data");
-
-                const data = await response.json();
-                setUserData(data.user);
-                console.log("user: ", userData);
-            } catch (error) {
-                console.error("Error fetching user data:", error);
-            }
-        };
-
-        fetchUserData();
-    }, [userId]);
-
-    // Toggle Theme
-    const toggleTheme = () => {
-        setTheme((prev) => (prev === "light" ? "dark" : "light"));
+  useEffect(() => {
+    if (!userId) return;
+    const load = async () => {
+      try {
+        const res  = await fetch(`${API_URL}/auth/current-user/${userId}`, {
+          headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+        });
+        const data = await res.json();
+        setUserData(data.user);
+        setForm({ username: data.user.username || '', email: data.user.email || '' });
+      } catch {
+        toast.error('Could not load profile');
+      } finally {
+        setLoading(false);
+      }
     };
+    load();
+  }, [userId]);
 
-    // Handle Input Change
-    const handleChange = (e) => {
-        const { name, value } = e.target;
-        setUserData({ ...userData, [name]: value });
-    };
-
-    // Validate Inputs
-    const validateInput = () => {
-        let tempErrors = {};
-
-        if (!/^\d{12}$/.test(userData.aadhar)) {
-            tempErrors.aadhar = "Invalid Aadhaar number. It must be 12 digits.";
-        }
-        if (!/^[A-Z]{2}\d{2}[A-Z]{0,2}\d{4}$/.test(userData.rc)) {
-            tempErrors.rc = "Invalid RC number. Format: 'MH12AB1234'.";
-        }
-        if (!/^[A-Z]{2}\d{12}$/.test(userData.license)) {
-            tempErrors.license = "Invalid License. Format: 'DL123456789012'.";
-        }
-
-        setErrors(tempErrors);
-        return Object.keys(tempErrors).length === 0;
-    };
-
-    // Save Changes
-    const handleSave = async () => {
-        if (validateInput()) {
-            try {
-                const response = await fetch(`http://localhost:5000/api/users/update/${userId}`, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(userData),
-                });
-
-                if (!response.ok) throw new Error("Failed to update user data");
-
-                setEditMode(false);
-            } catch (error) {
-                console.error("Error updating user data:", error);
-            }
-        }
-    };
-
-    if (!userData) {
-        return <div className="text-center mt-10 text-lg">Loading user data...</div>;
+  const handleSave = async () => {
+    try {
+      await fetch(`${API_URL}/api/users/update/${userId}`, {
+        method:  'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('token')}` },
+        body: JSON.stringify(form),
+      });
+      setUserData(d => ({ ...d, ...form }));
+      setEditing(false);
+      toast.success('Profile updated');
+    } catch {
+      toast.error('Update failed');
     }
+  };
 
+  const initials = userData?.username?.slice(0, 2).toUpperCase() || '??';
+
+  if (loading) {
     return (
-        <div className={`min-h-screen w-screen -mt-4 transition-all ${theme === "dark" ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-800"}`}>
-            {/* Theme Toggle */}
-            <div className="flex justify-center py-6">
-                <div className="flex items-center space-x-4 bg-white dark:bg-gray-800 shadow-md rounded-full px-6 py-3">
-                    <FontAwesomeIcon icon={faSun} className={`text-xl ${theme === "light" ? "text-yellow-600" : "text-gray-400"}`} />
-                    <button onClick={toggleTheme} className="relative w-12 h-6 bg-gray-300 dark:bg-gray-600 rounded-full cursor-pointer transition">
-                        <span className={`absolute w-6 h-6 bg-white dark:bg-gray-800 rounded-full top-0 transition-all ${theme === "light" ? "left-0" : "left-6"}`} />
-                    </button>
-                    <FontAwesomeIcon icon={faMoon} className={`text-xl ${theme === "dark" ? "text-slate-50" : "text-gray-500"}`} />
-                </div>
-            </div>
-
-            {/* Profile Card */}
-            <div className="max-w-4xl mx-auto px-4 md:px-6 py-8">
-                <div className={`rounded-lg shadow-lg overflow-hidden transition-all ${theme === "dark" ? "bg-gray-800 text-gray-300" : "bg-white text-gray-700"}`}>
-                    {/* Header */}
-                    <div className={`p-6 text-center text-white ${theme === "dark" ? "bg-gradient-to-r from-gray-700 to-gray-900" : "bg-gradient-to-r from-blue-500 to-indigo-600"}`}>
-                        <h1 className="text-2xl font-bold">{userData.username}</h1>
-                        <p className="text-sm">{userData.email}</p>
-                    </div>
-
-                    {/* Profile Details */}
-                    <div className="p-6 md:flex md:space-x-6">
-                        {/* Avatar */}
-                        <div className="flex flex-col items-center md:w-1/3 mb-6 md:mb-0">
-                            <img src={userData.avatar} alt="Avatar" className={`w-32 h-32 rounded-full border-4 shadow-lg ${theme === "dark" ? "border-gray-700" : "border-blue-500"}`} />
-                            <button className={`mt-4 px-4 py-2 rounded-lg shadow-md transition ${theme === "dark" ? "bg-blue-600 hover:bg-blue-700 text-white" : "bg-blue-500 hover:bg-blue-600 text-white"}`} onClick={() => setEditMode(true)}>
-                                <FontAwesomeIcon icon={faEdit} className="mr-2" />
-                                Edit Profile
-                            </button>
-                        </div>
-
-                        {/* User Info */}
-                        <div className="flex-1">
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                {[
-                                    { label: "Username", name: "username", icon: faUser },
-                                    { label: "Email", name: "email", icon: faEnvelope },
-                                    { label: "Aadhar", name: "aadhar", icon: faIdCard },
-                                    { label: "RC Number", name: "rc", icon: faCar },
-                                    { label: "License", name: "license", icon: faIdBadge },
-                                ].map((field) => (
-                                    <div key={field.name}>
-                                        <label className="block text-sm font-medium mb-1">{field.label}</label>
-                                        <div className="flex items-center">
-                                            <FontAwesomeIcon icon={field.icon} className="text-gray-400 mr-3" />
-                                            <input type="text" name={field.name} value={userData[field.name]} disabled={!editMode} onChange={handleChange} className={`w-full px-4 py-2 rounded-md shadow-sm border transition ${editMode ? theme === "dark" ? "bg-gray-700 border-gray-600 text-gray-50 focus:ring-2 focus:ring-blue-500" : "bg-white border-gray-300 text-gray-800 focus:ring-2 focus:ring-blue-500" : "cursor-not-allowed"}`} />
-                                        </div>
-                                        {errors[field.name] && <p className="text-red-500 text-sm mt-1">{errors[field.name]}</p>}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Action Buttons */}
-                    {editMode && (
-                        <div className="flex justify-center space-x-4 py-4">
-                            <button onClick={handleSave} className="px-6 py-2 bg-green-500 text-white rounded-lg shadow-md hover:bg-green-600 transition">
-                                <FontAwesomeIcon icon={faSave} className="mr-2" />
-                                Save Changes
-                            </button>
-                            <button onClick={() => setEditMode(false)} className="px-6 py-2 bg-red-500 text-white rounded-lg shadow-md hover:bg-red-600 transition">
-                                Cancel
-                            </button>
-                        </div>
-                    )}
-                </div>
-            </div>
+      <div className="page-wrapper">
+        <div className="section-container max-w-3xl py-10 space-y-6">
+          <Skeleton.Profile />
+          <Skeleton.Block className="h-64 rounded-3xl" />
         </div>
+      </div>
     );
+  }
+
+  return (
+    <div className="page-wrapper py-8">
+      <div className="section-container max-w-3xl">
+
+        {/* Profile header */}
+        <Card padding="lg" className="mb-6">
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5">
+            <div className="relative">
+              <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-theme-primary to-theme-accent flex items-center justify-center text-white text-2xl font-bold">
+                {userData?.avatar
+                  ? <img src={userData.avatar} alt="" className="w-full h-full rounded-2xl object-cover" />
+                  : initials
+                }
+              </div>
+              <button className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-theme-surface border-2 border-theme-border flex items-center justify-center text-theme-text-muted hover:text-theme-primary transition-colors" aria-label="Change avatar">
+                <Camera size={13} />
+              </button>
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h1 className="text-xl font-bold text-theme-text">{userData?.username}</h1>
+                {userData?.isAdmin && (
+                  <Badge variant="accent" size="sm"><Shield size={11} className="mr-1" />Admin</Badge>
+                )}
+              </div>
+              <p className="text-sm text-theme-text-muted mt-0.5">{userData?.email}</p>
+              <p className="text-xs text-theme-text-disabled mt-1">
+                Member since {userData?.createdAt ? new Date(userData.createdAt).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' }) : '—'}
+              </p>
+            </div>
+
+            <div className="flex gap-3 self-start sm:self-center">
+              <div className="text-center">
+                <p className="text-lg font-bold text-theme-text">—</p>
+                <p className="text-xs text-theme-text-muted">Trips</p>
+              </div>
+            </div>
+          </div>
+        </Card>
+
+        {/* Tab nav */}
+        <div className="flex gap-1 mb-6 bg-theme-surface border border-theme-border rounded-2xl p-1">
+          {TABS.map(({ key, label, icon: Icon }) => (
+            <button
+              key={key}
+              onClick={() => setActiveTab(key)}
+              className={[
+                'relative flex-1 flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-sm font-medium transition-colors duration-150',
+                activeTab === key
+                  ? 'text-theme-primary'
+                  : 'text-theme-text-muted hover:text-theme-text',
+              ].join(' ')}
+            >
+              {activeTab === key && (
+                <motion.div layoutId="profile-tab" className="absolute inset-0 bg-theme-primary/10 rounded-xl" transition={{ type: 'spring', stiffness: 500, damping: 30 }} />
+              )}
+              <Icon size={15} className="relative" />
+              <span className="relative hidden sm:block">{label}</span>
+            </button>
+          ))}
+        </div>
+
+        <AnimatePresence mode="wait">
+
+          {activeTab === 'profile' && (
+            <motion.div key="profile" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <Card padding="lg">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-base font-semibold text-theme-text">Personal Information</h2>
+                  {!editing
+                    ? <Button size="sm" variant="secondary" onClick={() => setEditing(true)}>Edit Profile</Button>
+                    : <div className="flex gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => setEditing(false)}>Cancel</Button>
+                        <Button size="sm" onClick={handleSave}>Save</Button>
+                      </div>
+                  }
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <Input
+                    id="pf-username" label="Username"
+                    value={editing ? form.username : userData?.username || ''}
+                    onChange={e => setForm(f => ({ ...f, username: e.target.value }))}
+                    disabled={!editing}
+                    iconLeft={<User size={15} />}
+                  />
+                  <Input
+                    id="pf-email" label="Email Address" type="email"
+                    value={editing ? form.email : userData?.email || ''}
+                    onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                    disabled={!editing}
+                    iconLeft={<Mail size={15} />}
+                  />
+                </div>
+
+                <div className="mt-6 pt-5 border-t border-theme-border">
+                  <h3 className="text-sm font-medium text-theme-text-muted mb-3">Account</h3>
+                  <div className="flex items-center gap-2 text-sm text-theme-text-muted">
+                    <Shield size={14} className="text-theme-primary" />
+                    Role: <span className="text-theme-text font-medium">{userData?.isAdmin ? 'Administrator' : 'Customer'}</span>
+                  </div>
+                </div>
+              </Card>
+            </motion.div>
+          )}
+
+          {activeTab === 'security' && (
+            <motion.div key="security" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <Card padding="lg">
+                <h2 className="text-base font-semibold text-theme-text mb-6">Change Password</h2>
+                <div className="space-y-4 max-w-sm">
+                  <Input id="sec-cur" label="Current Password" type="password" value={passwords.current} onChange={e => setPasswords(p => ({ ...p, current: e.target.value }))} placeholder="Current password" />
+                  <Input id="sec-new" label="New Password"     type="password" value={passwords.newPass} onChange={e => setPasswords(p => ({ ...p, newPass: e.target.value }))} placeholder="New password" />
+                  <Input id="sec-cnf" label="Confirm Password" type="password" value={passwords.confirm} onChange={e => setPasswords(p => ({ ...p, confirm: e.target.value }))} placeholder="Confirm new password"
+                    error={passwords.newPass && passwords.confirm && passwords.newPass !== passwords.confirm ? "Passwords don't match" : ''} />
+                  <Button
+                    disabled={!passwords.current || !passwords.newPass || passwords.newPass !== passwords.confirm}
+                    onClick={() => toast.info('Password change requires a backend endpoint — coming in the backend phase.')}
+                  >
+                    Update Password
+                  </Button>
+                </div>
+              </Card>
+            </motion.div>
+          )}
+
+          {activeTab === 'notifications' && (
+            <motion.div key="notifications" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+              <Card padding="lg">
+                <h2 className="text-base font-semibold text-theme-text mb-6">Notification Preferences</h2>
+                <div className="space-y-5">
+                  {[
+                    { key: 'email', label: 'Email Notifications', desc: 'Booking confirmations, status updates, receipts' },
+                    { key: 'push',  label: 'Push Notifications',  desc: 'Real-time alerts in the browser' },
+                    { key: 'sms',   label: 'SMS Notifications',   desc: 'Text messages for critical updates' },
+                  ].map(({ key, label, desc }) => (
+                    <div key={key} className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="text-sm font-medium text-theme-text">{label}</p>
+                        <p className="text-xs text-theme-text-muted mt-0.5">{desc}</p>
+                      </div>
+                      <button
+                        onClick={() => setNotifPrefs(p => ({ ...p, [key]: !p[key] }))}
+                        className={`relative shrink-0 w-11 h-6 rounded-full transition-colors duration-200 ${notifPrefs[key] ? 'bg-theme-primary' : 'bg-theme-surface-alt border border-theme-border'}`}
+                        role="switch" aria-checked={notifPrefs[key]}
+                      >
+                        <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 ${notifPrefs[key] ? 'translate-x-5' : 'translate-x-0'}`} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </div>
+  );
 };
 
 export default UserProfile;

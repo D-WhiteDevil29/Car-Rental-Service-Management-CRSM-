@@ -15,12 +15,12 @@
 .neon-button {
     position: relative;
     overflow: hidden;
-    box-shadow: 0 0 15px rgba(0, 123, 255, 0.5);
+    box-shadow: 0 0 18px rgb(var(--clr-primary) / 0.4);
     transition: box-shadow 0.3s ease;
 }
 
 .neon-button:hover {
-    box-shadow: 0 0 20px rgba(0, 123, 255, 0.8), 0 0 30px rgba(0, 123, 255, 0.6);
+    box-shadow: 0 0 24px rgb(var(--clr-primary) / 0.7), 0 0 42px rgb(var(--clr-accent) / 0.3);
 }
 
 .wiper {

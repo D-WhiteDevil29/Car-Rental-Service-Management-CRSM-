@@ -1,82 +1,143 @@
+import { Link }        from 'react-router-dom';
+import { motion }      from 'framer-motion';
+import {
+  Calendar, Car, Palette, IndianRupee, Gauge, ArrowUpRight,
+} from 'lucide-react';
 import PropTypes from 'prop-types';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faCar } from '@fortawesome/free-solid-svg-icons';
-import { Link } from 'react-router-dom';
 import '../assets/styles/carCard.css';
 
 const CarCard = ({ car }) => {
-  const {
-    _id,
-    banner_image,
-    company,
-    model,
-    year,
-    type,
-    color,
-    price_per_day,
-    number_plate,
-  } = car;
+  const { _id, banner_image, company, model, year, type, color, price_per_day, available, number_plate } = car;
 
   return (
-    <div className="relative bg-three-shades p-6 rounded-3xl shadow-lg transform transition duration-500 hover:scale-105 hover:shadow-xl">
-      {/* Render banner image if it exists */}
-      {banner_image && (
-        <img
-          src={banner_image}
-          alt={`${company} ${model}`}
-          className="w-full h-48 object-cover rounded-3xl hover:scale-110 transform transition duration-500"
-        />
-      )}
-      <div className="p-4 md:p-0 xl:p-4">
-        <h2 className="text-2xl mt-2 font-bold text-gray-900">{`${company} ${model}`}</h2>
-        <div className="flex flex-row my-4 justify-between items-center bg-gradient-to-br from-gray-400 via-gray-700 to-gray-950 rounded-xl p-5 shadow-lg hover:shadow-xl transition-shadow duration-300 transform hover:scale-105 hover:bg-gray-700">
-          <div className="space-y-2">
-            <p className="text-white text-2xl font-bold tracking-wide">{year}</p>
-            <p className="text-gray-300 text-sm uppercase tracking-widest">{type}</p>
+    <motion.article
+      whileHover={{ y: -8, scale: 1.01 }}
+      transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+      className="group relative flex flex-col rounded-3xl overflow-hidden bg-theme-surface border border-theme-border shadow-card hover:border-theme-primary/40 hover:shadow-card-hover transition-all duration-300"
+    >
+      {/* ── Image area ───────────────────────────────────────────── */}
+      <div className="relative h-52 overflow-hidden bg-gradient-to-br from-theme-surface to-theme-surface-alt">
+        {banner_image ? (
+          <img
+            src={banner_image}
+            alt={`${company} ${model}`}
+            loading="lazy"
+            onError={e => { e.target.style.display = 'none'; }}
+            className="absolute inset-0 w-full h-full object-contain p-6 group-hover:scale-110 transition-transform duration-700 ease-out"
+          />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center">
+            <Car size={48} className="text-theme-border" />
           </div>
-          <div className="text-right space-y-2">
-            <p className="text-white text-xl font-semibold">{color}</p>
-            <p className="text-gray-300 text-sm font-medium bg-gray-600 rounded-full px-3 py-1 md:px-1 md:py-1 xl:px-3 xl:py-2 inline-block">{number_plate}</p>
-          </div>
+        )}
+
+        {/* Gradient overlay at bottom */}
+        <div className="absolute bottom-0 left-0 right-0 h-20 bg-gradient-to-t from-theme-surface/80 to-transparent pointer-events-none" />
+
+        {/* Availability pill */}
+        <div className="absolute top-4 left-4">
+          <span className={[
+            'inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest px-3 py-1.5 rounded-full border',
+            available
+              ? 'bg-theme-success/15 text-theme-success border-theme-success/25'
+              : 'bg-theme-error/15 text-theme-error border-theme-error/25',
+          ].join(' ')}>
+            <span className={`w-1.5 h-1.5 rounded-full ${available ? 'bg-theme-success animate-pulse' : 'bg-theme-error'}`} />
+            {available ? 'Available' : 'Booked'}
+          </span>
         </div>
 
-        <div className="mt-4 flex justify-between md:gap-2 items-center w-full">
-          <p className="relative inline-block text-3xl md:text-xl xl:text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-yellow-500 to-yellow-600 animate-gradient">
-            ₹{price_per_day}
-            <span className="text-xl lg:text-xl font-semibold text-yellow-300 absolute -bottom-4 right-0 transform translate-x-1/2">
-              /day
+        {/* Type tag */}
+        {type && (
+          <div className="absolute top-4 right-4">
+            <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-1 rounded-xl bg-black/30 text-white backdrop-blur-sm border border-white/10">
+              {type}
             </span>
-            <span className="absolute inset-0 bg-gradient-to-r from-yellow-500 to-yellow-800 opacity-20 rounded-lg blur-md animate-pulse-slow"></span>
-          </p>
+          </div>
+        )}
 
+        {/* Price badge on image */}
+        <div className="absolute bottom-3 right-4 flex items-baseline gap-0.5">
+          <IndianRupee size={14} className="text-theme-primary mb-0.5" />
+          <span className="text-2xl font-black text-theme-primary leading-none">{price_per_day?.toLocaleString()}</span>
+          <span className="text-xs text-theme-text-muted ml-0.5">/day</span>
+        </div>
+      </div>
+
+      {/* ── Card body ────────────────────────────────────────────── */}
+      <div className="flex flex-col flex-1 p-5">
+
+        {/* Car name */}
+        <div className="mb-3">
+          <h2 className="text-lg font-black text-theme-text tracking-tight leading-tight">
+            {company}
+          </h2>
+          <p className="text-sm text-theme-text-muted font-medium">{model}</p>
+        </div>
+
+        {/* Specs row */}
+        <div className="flex flex-wrap gap-x-3 gap-y-1 mb-4">
+          {year && (
+            <span className="flex items-center gap-1 text-xs text-theme-text-muted">
+              <Calendar size={11} className="text-theme-primary" />
+              {year}
+            </span>
+          )}
+          {color && (
+            <span className="flex items-center gap-1 text-xs text-theme-text-muted">
+              <Palette size={11} className="text-theme-primary" />
+              {color}
+            </span>
+          )}
+          {number_plate && (
+            <span className="flex items-center gap-1 text-xs text-theme-text-muted font-mono">
+              <Gauge size={11} className="text-theme-primary" />
+              {number_plate}
+            </span>
+          )}
+        </div>
+
+        {/* CTA */}
+        <div className="mt-auto">
           <Link
             to={`/dashboard/${_id}`}
-            className="relative bg-blue-500 text-white md:text-sm py-2 px-4 md:py-1 md:px-1 xl:py-3 xl:px-6 rounded-full shadow-md overflow-hidden neon-button"
+            className="group/btn relative w-full flex items-center justify-center gap-2 py-2.5 rounded-2xl text-sm font-bold overflow-hidden transition-all duration-200"
+            style={{
+              background: available
+                ? 'linear-gradient(135deg, rgb(var(--clr-primary)), rgb(var(--clr-accent)))'
+                : 'rgb(var(--clr-surface-alt))',
+              color: available ? 'rgb(var(--clr-primary-fg))' : 'rgb(var(--clr-text-disabled))',
+            }}
           >
-            <span className="relative z-10 flex items-center">
-              <FontAwesomeIcon icon={faCar} className="mr-2 md:mr-1" />
-              Rent Now
-            </span>
-            <span className="absolute inset-0 wiper"></span>
+            {available ? (
+              <>
+                <span>Rent Now</span>
+                <ArrowUpRight size={15} className="group-hover/btn:translate-x-0.5 group-hover/btn:-translate-y-0.5 transition-transform" />
+                {/* Shine sweep */}
+                <span className="absolute inset-0 wiper opacity-0 group-hover/btn:opacity-100" />
+              </>
+            ) : (
+              <span>Currently Unavailable</span>
+            )}
           </Link>
         </div>
       </div>
-    </div>
+    </motion.article>
   );
 };
 
 CarCard.propTypes = {
   car: PropTypes.shape({
-    _id: PropTypes.string.isRequired,
-    banner_image: PropTypes.string, // `banner_image` is not required, so it's optional
-    company: PropTypes.string.isRequired,
-    model: PropTypes.string.isRequired,
-    year: PropTypes.number.isRequired,
-    type: PropTypes.string.isRequired,
-    color: PropTypes.string.isRequired,
+    _id:           PropTypes.string.isRequired,
+    banner_image:  PropTypes.string,
+    company:       PropTypes.string.isRequired,
+    model:         PropTypes.string.isRequired,
+    year:          PropTypes.number,
+    type:          PropTypes.string,
+    color:         PropTypes.string,
     price_per_day: PropTypes.number.isRequired,
-    number_plate: PropTypes.string.isRequired,
-    images: PropTypes.arrayOf(PropTypes.string), // `images` can be an optional array
+    available:     PropTypes.bool,
+    number_plate:  PropTypes.string,
   }).isRequired,
 };
 

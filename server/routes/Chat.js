@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 const Chat = require('../models/Chat');
 const User = require('../models/User');
-const authMiddleware = require('../middlewares/auth.js');
+const authMiddleware = require('../middlewares/Auth.js');
 
 router.post('/start', authMiddleware, async (req, res) => {
     try {

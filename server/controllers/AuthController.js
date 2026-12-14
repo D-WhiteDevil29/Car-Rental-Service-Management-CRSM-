@@ -1,99 +1,107 @@
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const User = require("../models/User.js"); // Adjust the path to your User model
+const jwt    = require('jsonwebtoken');
+const User   = require('../models/User.js');
 
 const signup = async (req, res) => {
     try {
         const { username, email, password } = req.body;
-        const user = await User.findOne({ email });
-        if (user) {
-            return res.status(409).json({
-                message: 'User already exists, please login',
-                success: false
-            });
+
+        const existing = await User.findOne({ email });
+        if (existing) {
+            return res.status(409).json({ success: false, message: 'User already exists, please login' });
         }
 
-        const userModel = new User({ username, email, password });
-        userModel.password = await bcrypt.hash(password, 10);
-        await userModel.save();
+        const user = new User({ username, email, password });
+        user.password = await bcrypt.hash(password, 10);
+        await user.save();
 
-        res.status(201).json({
-            message: "Account created successfully!",
-            success: true
-        });
+        return res.status(201).json({ success: true, message: 'Account created successfully!' });
     } catch (err) {
-        console.error(err);
-        res.status(500).json({
-            message: "Internal server error",
-            success: false
-        });
+        return res.status(500).json({ success: false, message: 'Internal server error', error: err.message });
     }
 };
 
 const login = async (req, res) => {
     try {
         const { email, password } = req.body;
-        const user = await User.findOne({ email }).select("+password"); // Ensure password is fetched for comparison
 
+        const user = await User.findOne({ email }).select('+password');
         if (!user) {
-            return res.status(401).json({
-                message: "Authentication failed, email or password is incorrect",
-                success: false
-            });
+            return res.status(401).json({ success: false, message: 'Invalid email or password' });
         }
 
-        const isPassEqual = await bcrypt.compare(password, user.password);
-        if (!isPassEqual) {
-            return res.status(401).json({
-                message: "Authentication failed, email or password is incorrect",
-                success: false
-            });
+        const match = await bcrypt.compare(password, user.password);
+        if (!match) {
+            return res.status(401).json({ success: false, message: 'Invalid email or password' });
         }
 
-        // Create JWT token
         const jwtToken = jwt.sign(
             { _id: user._id, email: user.email, username: user.username, isAdmin: user.isAdmin },
             process.env.JWT_SECRET_KEY,
-            { expiresIn: "1y" }
+            { expiresIn: '1y' },
         );
 
-        // Exclude the password from the user object before sending
         const { password: _, ...userData } = user.toObject();
 
-        // Send response
-        res.status(200).json({
-            message: "Logged in successfully!",
+        return res.status(200).json({
             success: true,
+            message: 'Logged in successfully!',
             jwtToken,
-            user: userData, // Send full user object (excluding password)
+            user: userData,
         });
-
     } catch (err) {
-        console.error("Login Error:", err);
-        res.status(500).json({
-            message: "Internal server error",
-            success: false
-        });
+        return res.status(500).json({ success: false, message: 'Internal server error', error: err.message });
     }
 };
 
-// Get a user by ID from MongoDB
 const getUserById = async (req, res) => {
     try {
-        const user = await User.findById(req.params.id).select("-password"); // Exclude password field
-        if (user) {
-            res.status(200).json({ success: true, message: "User fetched successfully !!!", user });
-        } else {
-            res.status(404).json({ success: false, message: "User not found !!!" });
+        const user = await User.findById(req.params.id).select('-password');
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found' });
         }
-    } catch (error) {
-        res.status(500).json({ success: false, message: "Internal Server Error !!!", error });
+        return res.status(200).json({ success: true, user });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: 'Internal server error', error: err.message });
     }
 };
 
+const updateProfile = async (req, res) => {
+    try {
+        const targetId = req.params.id;
 
-module.exports = {
-    signup,
-    login,
-    getUserById
+        if (req.user._id.toString() !== targetId && !req.user.isAdmin) {
+            return res.status(403).json({ success: false, message: 'You can only update your own profile' });
+        }
+
+        const user = await User.findById(targetId);
+        if (!user) {
+            return res.status(404).json({ success: false, message: 'User not found' });
+        }
+
+        const { username, email, avatar } = req.body;
+
+        if (username) user.username = username;
+        if (avatar)   user.avatar   = avatar;
+
+        if (email && email !== user.email) {
+            const taken = await User.findOne({ email, _id: { $ne: targetId } });
+            if (taken) {
+                return res.status(400).json({ success: false, message: 'Email already in use' });
+            }
+            user.email = email;
+        }
+
+        await user.save();
+
+        const { password: _, ...userData } = user.toObject();
+        return res.status(200).json({ success: true, message: 'Profile updated', user: userData });
+    } catch (err) {
+        if (err.code === 11000) {
+            return res.status(400).json({ success: false, message: 'Email already in use' });
+        }
+        return res.status(500).json({ success: false, message: 'Internal server error', error: err.message });
+    }
 };
+
+module.exports = { signup, login, getUserById, updateProfile };

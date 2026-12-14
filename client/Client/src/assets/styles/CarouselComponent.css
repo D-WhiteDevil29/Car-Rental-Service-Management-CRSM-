@@ -1,37 +1,36 @@
-/* CarouselComponent.css */
-.slick-slide {
-    opacity: 1;
-    /* transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out; */
+/* ── Brand logo marquee ───────────────────────────────────────────────────── */
+
+.brand-marquee-track {
+  display: flex;
+  align-items: center;
+  gap: 3rem;
+  width: max-content;
+  animation: brand-scroll 28s linear infinite;
 }
 
-.slick-center .slick-slide {
-    opacity: 1;
+/* Pause on hover */
+.brand-marquee-track:hover {
+  animation-play-state: paused;
 }
 
-/* 
-.slick-center img {
-    transform: scale(1.1);
-} */
-
-.slick-list {
-    overflow: hidden;
+.brand-logo-item {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 0 0.5rem;
 }
 
-.slick-track {
-    display: flex;
-    align-items: center;
+@keyframes brand-scroll {
+  0%   { transform: translateX(0); }
+  100% { transform: translateX(-50%); } /* -50% because we duplicated the list */
 }
 
-.w-32 {
-    width: 8rem;
-    /* 32px */
-}
-
-.h-32 {
-    height: 8rem;
-    /* 32px */
-}
-
-.object-contain {
-    object-fit: contain;
+/* Respect reduced-motion preference */
+@media (prefers-reduced-motion: reduce) {
+  .brand-marquee-track {
+    animation: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
 }

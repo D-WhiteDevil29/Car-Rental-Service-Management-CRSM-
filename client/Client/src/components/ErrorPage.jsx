@@ -4,8 +4,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from './ui/index.js';
 
 /*************  ✨ Codeium Command ⭐  *************/
 /**
@@ -79,22 +78,13 @@ const ErrorPage = () => {
     if (matchedRoute) {
       navigate(matchedRoute.path);
     } else {
-      toast.error(`No matching page found for: "${searchQuery}"`, {
-        position: "top-right",
-        autoClose: 3000,
-        hideProgressBar: false,
-        closeOnClick: true,
-        pauseOnHover: true,
-        draggable: true,
-        theme: "light",
-      });
+      toast.error(`No matching page found for: "${searchQuery}"`);
     }
   };
 
   return (
     <div className="relative w-screen min-h-screen bg-gradient-to-tl from-gray-50 via-indigo-50 to-purple-50 overflow-hidden">
-      {/* Toast Container */}
-      <ToastContainer />
+      {/* Toast is provided globally by <Toaster /> in main.jsx */}
 
       {/* Premium Background Elements */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">

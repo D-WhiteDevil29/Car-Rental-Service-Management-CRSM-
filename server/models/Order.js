@@ -107,6 +107,14 @@ const orderSchema = new mongoose.Schema({
     bannerImage: {
         type: String,
     },
+    price_per_day: {
+        type: Number,
+        min: [0, 'Price cannot be negative'],
+    },
+    carType: {
+        type: String,
+        trim: true,
+    },
 }, {
     timestamps: true,
 });

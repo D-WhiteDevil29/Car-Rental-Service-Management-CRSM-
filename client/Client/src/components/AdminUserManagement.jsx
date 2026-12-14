@@ -1,3 +1,4 @@
+import { API_URL } from '../App.jsx';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
@@ -51,7 +52,7 @@ function AdminUserManagement() {
           return;
         }
 
-        const res = await axios.get('http://localhost:3000/admin/user', {
+        const res = await axios.get(API_URL + '/admin/user', {
           headers: { Authorization: `Bearer ${token}` },
         });
         setUsers(res.data.users);
@@ -125,7 +126,7 @@ function AdminUserManagement() {
         updatedData.password = formData.password;
       }
 
-      const res = await axios.put(`http://localhost:3000/admin/user/${selectedUser._id}`, updatedData, {
+      const res = await axios.put(`${API_URL}/admin/user/${selectedUser._id}`, updatedData, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -155,7 +156,7 @@ function AdminUserManagement() {
         return;
       }
 
-      await axios.delete(`http://localhost:3000/admin/user/${selectedUser._id}`, {
+      await axios.delete(`${API_URL}/admin/user/${selectedUser._id}`, {
         headers: { Authorization: `Bearer ${token}` },
       });
 
@@ -184,7 +185,7 @@ function AdminUserManagement() {
         return;
       }
 
-      await axios.delete('http://localhost:3000/admin/user', {
+      await axios.delete(API_URL + '/admin/user', {
         headers: { Authorization: `Bearer ${token}` },
       });
 

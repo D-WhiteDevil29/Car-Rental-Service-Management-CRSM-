@@ -1,3 +1,4 @@
+import { API_URL } from '../App.jsx';
 // frontend/src/components/chat/ChatList.jsx
 import { useEffect } from 'react';
 import PropTypes from 'prop-types';
@@ -10,7 +11,7 @@ const ChatList = ({ user }) => {
 
   useEffect(() => {
     const fetchChats = async () => {
-      const res = await axios.get(`http://localhost:5000/api/chat/list/${user._id}`, {
+      const res = await axios.get(`${API_URL}/api/chat/list/${user._id}`, {
         headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       });
       setChats(res.data);

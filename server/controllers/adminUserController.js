@@ -101,7 +101,7 @@ const deleteUserById = async (req, res) => {
             return res.status(404).json({ success: false, message: 'User not found' });
         }
 
-        await user.remove();
+        await user.deleteOne();
         res.status(200).json({ success: true, message: 'User deleted successfully' });
     } catch (error) {
         res.status(500).json({ success: false, message: 'Internal Server Error', error: error.message });

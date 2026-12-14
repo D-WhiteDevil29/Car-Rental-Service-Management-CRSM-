@@ -1,1013 +1,298 @@
+import { API_URL } from '../App.jsx';
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  UserIcon,
-  EnvelopeIcon,
-  PhoneIcon,
-  MapPinIcon,
-  TruckIcon,
-  DocumentTextIcon,
-  CalendarIcon,
-  ArrowPathIcon,
-  SparklesIcon,
-  TrashIcon,
-  ClockIcon,
-  ExclamationTriangleIcon,
-  CheckCircleIcon,
-  XCircleIcon,
-  PencilIcon,
-  XMarkIcon,
-} from '@heroicons/react/24/outline';
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+  Car, Calendar, Clock, MapPin, Phone, Mail, User,
+  Gauge, ChevronDown, ChevronUp, Pencil, Trash2,
+  CheckCircle2, XCircle, Timer, AlertCircle, Plus, Package,
+} from 'lucide-react';
+import { Button, Badge, Modal, Input, Skeleton, toast, orderStatusVariant } from './ui/index.js';
+import PropTypes from 'prop-types';
 
-const accessoriesOptions = [
-  'Jack', 'Spare Wheel', 'Toolkit', 'Emergency Reflector', 'Perfume', 'Car Charger',
-  'Mud Cap Front Wheel', 'Mud Cap Rear Wheel', 'Sun Visor', 'External Armrest',
-  'Mobile Stand', 'Mobile Charging Cable', 'Cigarette Lighter', 'Pillow', 'Car Body Cover',
-  'Neck Cushion', 'Music System', 'Pendrive', 'CD', 'AUX Cable', 'Dashboard Accessories',
-  'Tissue Paper Box', 'Tyre Pressure Machine', 'Amresh Supporter', 'Mattress', 'Fire Extinguisher',
+const ACCESSORIES_OPTIONS = [
+  'Jack','Spare Wheel','Toolkit','Emergency Reflector','Perfume','Car Charger',
+  'Mud Cap Front Wheel','Mud Cap Rear Wheel','Sun Visor','External Armrest',
+  'Mobile Stand','Mobile Charging Cable','Cigarette Lighter','Pillow','Car Body Cover',
+  'Neck Cushion','Music System','Pendrive','CD','AUX Cable','Dashboard Accessories',
+  'Tissue Paper Box','Tyre Pressure Machine','Mattress','Fire Extinguisher',
 ];
 
+const STATUS_GROUPS = [
+  { key: 'active',    label: 'Active',    statuses: ['Confirmed'] },
+  { key: 'upcoming',  label: 'Upcoming',  statuses: ['Pending'] },
+  { key: 'completed', label: 'Completed', statuses: ['Completed'] },
+  { key: 'cancelled', label: 'Cancelled', statuses: ['Cancelled'] },
+];
+
+const fmtDate = (d) => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : 'N/A';
+const fmtTime = (t) => {
+  if (!t) return '';
+  const [h, m] = t.split(':');
+  const d = new Date(); d.setHours(+h, +m);
+  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
+const OrderCard = ({ order, onEdit, onDelete, canEdit, canDelete }) => {
+  const [expanded, setExpanded] = useState(false);
+
+  return (
+    <motion.div layout initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="card-base overflow-hidden">
+      {order.bannerImage && (
+        <div className="h-36 overflow-hidden bg-theme-surface-alt">
+          <img src={order.bannerImage} alt="" className="w-full h-full object-contain" onError={(e) => { e.target.style.display = 'none'; }} />
+        </div>
+      )}
+      <div className="p-5">
+        <div className="flex items-start justify-between gap-3 mb-3">
+          <div>
+            <h3 className="font-semibold text-theme-text">{order.carName} {order.carModel}</h3>
+            <p className="text-xs text-theme-text-muted mt-0.5">#{order._id.slice(-6).toUpperCase()}</p>
+          </div>
+          <Badge variant={orderStatusVariant(order.orderStatus)} dot size="sm">{order.orderStatus}</Badge>
+        </div>
+
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-theme-text-muted mb-4">
+          <span className="flex items-center gap-1"><Calendar size={12} className="text-theme-primary" />{fmtDate(order.tripStartDate)}</span>
+          <span className="flex items-center gap-1"><Clock size={12} className="text-theme-primary" />{fmtTime(order.tripStartTime)} → {fmtTime(order.tripEndTime)}</span>
+          <span className="flex items-center gap-1"><MapPin size={12} className="text-theme-primary" />{order.city}</span>
+        </div>
+
+        <button onClick={() => setExpanded(p => !p)} className="w-full flex items-center justify-between text-xs font-medium text-theme-primary hover:text-theme-primary-hover transition-colors py-1">
+          {expanded ? 'Show less' : 'Show details'}
+          {expanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+        </button>
+
+        <AnimatePresence>
+          {expanded && (
+            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+              <div className="pt-4 mt-2 border-t border-theme-border space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs text-theme-text-muted">
+                  {[
+                    [<User size={12} key="u" />,     order.clientName],
+                    [<Mail size={12} key="m" />,     order.emailId],
+                    [<Phone size={12} key="p" />,    order.contactNumber],
+                    [<Gauge size={12} key="g" />,    `${order.kilometerReadings} km · ${order.carReadings}`],
+                    [<Calendar size={12} key="e" />, `End: ${fmtDate(order.tripEndDate)}`],
+                    [<Car size={12} key="c" />,      order.carRegistrationNumber],
+                  ].map(([icon, val], i) => val && (
+                    <div key={i} className="flex items-center gap-2"><span className="text-theme-primary shrink-0">{icon}</span><span className="truncate">{val}</span></div>
+                  ))}
+                </div>
+                {order.accessories?.length > 0 && (
+                  <div>
+                    <p className="text-xs text-theme-text-muted mb-1.5">Accessories:</p>
+                    <div className="flex flex-wrap gap-1">
+                      {order.accessories.map(a => <span key={a} className="text-[11px] px-2 py-0.5 rounded-full bg-theme-primary/10 text-theme-primary">{a}</span>)}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {(canEdit || canDelete) && (
+          <div className="flex gap-2 mt-4">
+            {canEdit   && <Button size="sm" variant="secondary"    onClick={() => onEdit(order._id)}   iconLeft={<Pencil size={13} />}>Edit</Button>}
+            {canDelete && <Button size="sm" variant="ghost-danger" onClick={() => onDelete(order._id)} iconLeft={<Trash2 size={13} />}>Cancel</Button>}
+          </div>
+        )}
+      </div>
+    </motion.div>
+  );
+};
+
+OrderCard.propTypes = {
+  order:     PropTypes.object.isRequired,
+  onEdit:    PropTypes.func.isRequired,
+  onDelete:  PropTypes.func.isRequired,
+  canEdit:   PropTypes.bool,
+  canDelete: PropTypes.bool,
+};
+
 function OrderList() {
-  const [orders, setOrders] = useState([]);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const [editFormData, setEditFormData] = useState({});
-  const [editFormErrors, setEditFormErrors] = useState({});
-  const [extendFormData, setExtendFormData] = useState({ newTripEndDate: '', newTripEndTime: '' });
+  const [orders,    setOrders]    = useState([]);
+  const [loading,   setLoading]   = useState(true);
+  const [editId,    setEditId]    = useState(null);
+  const [editData,  setEditData]  = useState({});
   const navigate = useNavigate();
+  const isAdmin = JSON.parse(localStorage.getItem('loggedInUser') || '{}')?.isAdmin;
 
   const fetchOrders = async () => {
     try {
       const token = localStorage.getItem('token');
-      if (!token) {
-        setError('Please log in to view orders');
-        navigate('/login');
-        return;
-      }
-
-      const response = await axios.get('http://localhost:3000/api/orders', {
+      if (!token) { navigate('/login'); return; }
+      const { data } = await axios.get(`${API_URL}/api/orders`, {
         headers: { Authorization: `Bearer ${token}` },
       });
-
-      const newOrders = response.data;
-      const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
-
-      newOrders.forEach((newOrder) => {
-        const oldOrder = orders.find((o) => o._id === newOrder._id);
-        if (
-          oldOrder &&
-          oldOrder.orderStatus !== newOrder.orderStatus &&
-          (newOrder.clientName === loggedInUser?.username || newOrder.emailId === loggedInUser?.email)
-        ) {
-          toast.info(
-            `Your order #${newOrder._id.slice(-2)} (${newOrder.carName} ${newOrder.carModel}) status updated to "${newOrder.orderStatus}"`,
-            {
-              position: 'top-right',
-              autoClose: 5000,
-              hideProgressBar: false,
-              closeOnClick: true,
-              pauseOnHover: true,
-              draggable: true,
-              theme: 'colored',
-            }
-          );
-        }
-      });
-
-      setOrders(newOrders);
+      setOrders(data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch orders');
-      console.error('Fetch orders error:', err);
-      setTimeout(() => setError(''), 3000);
+      toast.error(err.response?.data?.message || 'Failed to load orders');
+    } finally {
+      setLoading(false);
     }
   };
 
-  useEffect(() => {
-    fetchOrders();
-    const interval = setInterval(fetchOrders, 60000);
-    return () => clearInterval(interval);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  });
+  useEffect(() => { fetchOrders(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleDelete = async (orderId) => {
+  const handleDelete = async (id) => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        setError('Please log in to delete orders');
-        navigate('/login');
-        return;
-      }
-      await axios.delete(`http://localhost:3000/api/orders/${orderId}`, {
-        headers: { Authorization: `Bearer ${token}` },
+      await axios.delete(`${API_URL}/api/orders/${id}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       });
-      setOrders(orders.filter((order) => order._id !== orderId));
-      setSuccess('Order deleted successfully');
-      setTimeout(() => setSuccess(''), 3000);
+      setOrders(o => o.filter(x => x._id !== id));
+      toast.success('Booking cancelled');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to delete order');
-      console.error('Delete order error:', err);
-      setTimeout(() => setError(''), 3000);
+      toast.error(err.response?.data?.message || 'Could not cancel booking');
     }
   };
 
-  const handleEdit = (order) => {
-    setSelectedOrder(order);
-    setEditFormData({
-      contactNumber: order.contactNumber || '',
-      city: order.city || '',
-      leaseVehicleNumber: order.leaseVehicleNumber || '',
-      tripStartDate: order.tripStartDate ? new Date(order.tripStartDate).toISOString().split('T')[0] : '',
-      tripStartTime: order.tripStartTime || '',
-      tripEndDate: order.tripEndDate ? new Date(order.tripEndDate).toISOString().split('T')[0] : '',
-      tripEndTime: order.tripEndTime || '',
-      kilometerReadings: order.kilometerReadings || 0,
-      carReadings: order.carReadings || '',
-      accessories: order.accessories || [],
+  const openEdit = (id) => {
+    const o = orders.find(x => x._id === id);
+    if (!o) return;
+    setEditId(id);
+    setEditData({
+      contactNumber:      o.contactNumber || '',
+      city:               o.city || '',
+      leaseVehicleNumber: o.leaseVehicleNumber || '',
+      tripStartDate:  o.tripStartDate ? new Date(o.tripStartDate).toISOString().split('T')[0] : '',
+      tripStartTime:  o.tripStartTime || '',
+      tripEndDate:    o.tripEndDate   ? new Date(o.tripEndDate).toISOString().split('T')[0]   : '',
+      tripEndTime:    o.tripEndTime   || '',
+      kilometerReadings: o.kilometerReadings || '',
+      carReadings:    o.carReadings || '',
+      accessories:    o.accessories || [],
     });
-    setEditFormErrors({});
-    setIsEditModalOpen(true);
   };
 
-  // const handleExtend = (order) => {
-  //   setSelectedOrder(order);
-  //   setExtendFormData({
-  //     newTripEndDate: order.tripEndDate ? new Date(order.tripEndDate).toISOString().split('T')[0] : '',
-  //     newTripEndTime: order.tripEndTime || '',
-  //   });
-  //   setIsExtendModalOpen(true);
-  // };
-
-  const validateEditForm = (data) => {
-    const errors = {};
-    if (!data.contactNumber.match(/^[0-9]{10}$/)) {
-      errors.contactNumber = 'Contact number must be 10 digits';
-    }
-    if (!data.city) {
-      errors.city = 'City is required';
-    }
-    if (!data.leaseVehicleNumber) {
-      errors.leaseVehicleNumber = 'Lease number is required';
-    }
-    if (!data.tripStartDate) {
-      errors.tripStartDate = 'Start date is required';
-    }
-    if (data.tripStartTime && !data.tripStartTime.match(/^([01]\d|2[0-3]):[0-5]\d$/)) {
-      errors.tripStartTime = 'Start time must be in HH:mm format';
-    }
-    if (!data.tripEndDate) {
-      errors.tripEndDate = 'End date is required';
-    }
-    if (data.tripEndTime && !data.tripEndTime.match(/^([01]\d|2[0-3]):[0-5]\d$/)) {
-      errors.tripEndTime = 'End time must be in HH:mm format';
-    }
-    if (data.tripStartDate && data.tripStartTime && data.tripEndDate && data.tripEndTime) {
-      const startDateTime = new Date(`${data.tripStartDate}T${data.tripStartTime}:00`);
-      const endDateTime = new Date(`${data.tripEndDate}T${data.tripEndTime}:00`);
-      if (endDateTime <= startDateTime) {
-        errors.tripEndTime = 'End date and time must be after start date and time';
-      }
-    }
-    if (!data.kilometerReadings || data.kilometerReadings <= 0) {
-      errors.kilometerReadings = 'Kilometer readings must be a positive number';
-    }
-    if (!data.carReadings) {
-      errors.carReadings = 'Car readings are required';
-    }
-    if (!data.accessories || data.accessories.length === 0) {
-      errors.accessories = 'Select at least one accessory';
-    }
-    return errors;
-  };
-
-  const handleUpdate = async (e) => {
-    e.preventDefault();
-    const errors = validateEditForm(editFormData);
-    setEditFormErrors(errors);
-
-    if (Object.keys(errors).length > 0) {
-      setError('Please fix the errors in the form');
-      setTimeout(() => setError(''), 3000);
-      return;
-    }
-
+  const handleUpdate = async () => {
     try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        setError('Please log in to update orders');
-        navigate('/login');
-        return;
-      }
-
-      const response = await axios.put(`http://localhost:3000/api/orders/${selectedOrder._id}`, editFormData, {
-        headers: { Authorization: `Bearer ${token}` },
+      const { data } = await axios.put(`${API_URL}/api/orders/${editId}`, editData, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
       });
-
-      setOrders(orders.map((order) => (order._id === selectedOrder._id ? response.data : order)));
-      setSuccess('Order updated successfully');
-      setIsEditModalOpen(false);
-      setSelectedOrder(null);
-      setEditFormData({});
-      setEditFormErrors({});
-      setTimeout(() => setSuccess(''), 3000);
+      setOrders(o => o.map(x => x._id === editId ? data : x));
+      setEditId(null);
+      toast.success('Booking updated');
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to update order');
-      console.error('Update order error:', err);
-      setTimeout(() => setError(''), 3000);
+      toast.error(err.response?.data?.message || 'Update failed');
     }
   };
 
-  const handleExtendSubmit = async (e) => {
-    e.preventDefault();
-    if (!extendFormData.newTripEndTime.match(/^([01]\d|2[0-3]):[0-5]\d$/)) {
-      setError('New end time must be in HH:mm format');
-      setTimeout(() => setError(''), 3000);
-      return;
-    }
-
-    const currentEndDateTime = new Date(`${selectedOrder.tripEndDate.split('T')[0]}T${selectedOrder.tripEndTime}:00`);
-    const newEndDateTime = new Date(`${extendFormData.newTripEndDate}T${extendFormData.newTripEndTime}:00`);
-    if (newEndDateTime <= currentEndDateTime) {
-      setError('New end date and time must be after current end date and time');
-      setTimeout(() => setError(''), 3000);
-      return;
-    }
-
-    try {
-      const token = localStorage.getItem('token');
-      if (!token) {
-        setError('Please log in to extend orders');
-        navigate('/login');
-        return;
-      }
-
-      const response = await axios.patch(
-        `http://localhost:3000/api/orders/extend/${selectedOrder._id}`,
-        extendFormData,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-
-      setOrders(orders.map((order) => (order._id === selectedOrder._id ? response.data.order : order)));
-      setSuccess('Order extended successfully');
-      setIsExtendModalOpen(false);
-      setSelectedOrder(null);
-      setExtendFormData({ newTripEndDate: '', newTripEndTime: '' });
-      setTimeout(() => setSuccess(''), 3000);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to extend order');
-      console.error('Extend order error:', err);
-      setTimeout(() => setError(''), 3000);
-    }
+  const toggleAcc = (acc) => {
+    const cur = editData.accessories || [];
+    setEditData(d => ({ ...d, accessories: cur.includes(acc) ? cur.filter(a => a !== acc) : [...cur, acc] }));
   };
 
-  const handleEditInputChange = (e) => {
-    const { name, value } = e.target;
-    setEditFormData((prev) => ({ ...prev, [name]: value }));
-    setEditFormErrors((prev) => ({ ...prev, [name]: '' }));
-  };
-
-  const handleExtendInputChange = (e) => {
-    const { name, value } = e.target;
-    setExtendFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleAccessoriesChange = (e) => {
-    const selectedOptions = Array.from(e.target.selectedOptions).map((option) => option.value);
-    setEditFormData((prev) => ({ ...prev, accessories: selectedOptions }));
-    setEditFormErrors((prev) => ({ ...prev, accessories: '' }));
-  };
-
-  const closeEditModal = () => {
-    setIsEditModalOpen(false);
-    setSelectedOrder(null);
-    setEditFormData({});
-    setEditFormErrors({});
-  };
-
-  const closeExtendModal = () => {
-    setIsExtendModalOpen(false);
-    setSelectedOrder(null);
-    setExtendFormData({ newTripEndDate: '', newTripEndTime: '' });
-  };
-
-  const canDeleteOrder = (orderStatus) => {
-    const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
-    return loggedInUser?.isAdmin || orderStatus === 'Pending';
-  };
-
-  const canUpdateOrder = (orderStatus) => {
-    const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
-    return loggedInUser?.isAdmin || orderStatus === 'Pending';
-  };
-
-  // const canExtendOrder = (orderStatus) => {
-  //   const loggedInUser = JSON.parse(localStorage.getItem('loggedInUser'));
-  //   return loggedInUser?.isAdmin || ['Pending', 'Confirmed'].includes(orderStatus);
-  // };
-
-  const formatTime = (time) => {
-    if (!time || !time.match(/^([01]\d|2[0-3]):[0-5]\d$/)) return 'N/A';
-    const [hours, minutes] = time.split(':');
-    const date = new Date();
-    date.setHours(parseInt(hours, 10), parseInt(minutes, 10));
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  };
-
-  const getStatusStyles = (status) => {
-    switch (status) {
-      case 'Pending':
-        return { bg: 'bg-blue-100', text: 'text-blue-700', border: 'border-blue-200', icon: ClockIcon };
-      case 'Confirmed':
-        return { bg: 'bg-yellow-100', text: 'text-yellow-700', border: 'border-yellow-200', icon: ExclamationTriangleIcon };
-      case 'Completed':
-        return { bg: 'bg-green-100', text: 'text-green-700', border: 'border-green-200', icon: CheckCircleIcon };
-      case 'Cancelled':
-        return { bg: 'bg-red-100', text: 'text-red-700', border: 'border-red-200', icon: XCircleIcon };
-      default:
-        return { bg: 'bg-gray-100', text: 'text-gray-700', border: 'border-gray-200', icon: null };
-    }
-  };
+  if (loading) {
+    return (
+      <div className="page-wrapper">
+        <div className="section-container py-10">
+          <Skeleton.Block className="h-10 w-48 mb-8" />
+          <Skeleton.OrderGrid count={3} />
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen w-screen py-4 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-7xl mx-auto">
-        <ToastContainer />
-        <div className="mb-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+    <div className="page-wrapper py-8">
+      <div className="section-container">
+        <div className="flex items-center justify-between mb-8 flex-wrap gap-4">
           <div>
-            <h2 className="text-4xl font-extrabold text-gray-900 font-inter">Your Orders</h2>
-            <p className="mt-2 text-sm text-gray-500 font-inter">
-              {orders.length} {orders.length === 1 ? 'order' : 'orders'} found
-            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold text-theme-text">My Bookings</h1>
+            <p className="text-sm text-theme-text-muted mt-1">{orders.length} booking{orders.length !== 1 ? 's' : ''}</p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/dashboard')}
-            className="px-6 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-md hover:from-indigo-700 hover:to-purple-700 transition-colors duration-300 font-inter text-sm font-semibold shadow-sm"
-          >
-            Create New Order
-          </button>
+          <Button onClick={() => navigate('/dashboard')} iconLeft={<Plus size={15} />}>New Booking</Button>
         </div>
 
-        {success && (
-          <div className="mb-8 p-4 bg-green-50 text-green-800 rounded-md shadow-md font-inter flex items-center animate-fade">
-            <svg className="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
-            </svg>
-            <span>{success}</span>
-            <button
-              type="button"
-              onClick={() => setSuccess('')}
-              className="ml-auto text-green-600 hover:text-green-800"
-              aria-label="Close success message"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        )}
-        {error && (
-          <div className="mb-8 p-4 bg-red-50 text-red-800 rounded-md shadow-md font-inter flex items-center animate-fade">
-            <svg className="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <span>{error}</span>
-            <button
-              type="button"
-              onClick={() => setError('')}
-              className="ml-auto text-red-600 hover:text-red-800"
-              aria-label="Close error message"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            </button>
-          </div>
-        )}
-
         {orders.length === 0 ? (
-          <div className="text-center py-16 bg-white/95 backdrop-blur-sm rounded-3xl shadow-lg animate-slideIn">
-            <svg
-              className="mx-auto h-20 w-20 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth="1.5"
-                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"
-              />
-            </svg>
-            <h3 className="mt-4 text-lg font-semibold text-gray-900 font-inter">No Orders Found</h3>
-            <p className="mt-2 text-gray-500 font-inter max-w-md mx-auto">
-              It looks like you haven&apos;t placed any orders yet. Start by creating a new one!
-            </p>
-            <button
-              type="button"
-              onClick={() => navigate('/dashboard')}
-              className="mt-6 px-8 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-md hover:from-indigo-700 hover:to-purple-700 transition-colors duration-300 font-inter text-sm font-semibold shadow-sm"
-            >
-              Create Your First Order
-            </button>
+          <div className="text-center py-24">
+            <div className="w-16 h-16 rounded-2xl bg-theme-surface-alt mx-auto flex items-center justify-center mb-4">
+              <Car size={28} className="text-theme-text-disabled" />
+            </div>
+            <h3 className="text-lg font-semibold text-theme-text mb-2">No bookings yet</h3>
+            <p className="text-sm text-theme-text-muted mb-6">Your booking history will appear here.</p>
+            <Button onClick={() => navigate('/dashboard')}>Browse Cars</Button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {orders.map((order, index) => {
-              const { bg, text, border, icon: StatusIcon } = getStatusStyles(order.orderStatus);
-              const bannerImage = order.bannerImage || 'https://via.placeholder.com/600x200?text=Car+Image';
+          <div className="space-y-10">
+            {STATUS_GROUPS.map(({ key, label, statuses }) => {
+              const group = orders.filter(o => statuses.includes(o.orderStatus));
+              if (!group.length) return null;
               return (
-                <div
-                  key={order._id}
-                  className="relative bg-white/95 backdrop-blur-sm rounded-3xl shadow-xl hover:shadow-2xl hover:-translate-y-1 transition-all duration-300 transform hover:scale-[1.02] p-6 animate-cardFadeIn"
-                  style={{ animationDelay: `${index * 0.2}s` }}
-                >
-                  <div className="absolute inset-0 rounded-3xl bg-gradient-to-r from-indigo-400 to-purple-400 opacity-20 -z-10" />
-                  <div className="mb-6">
-                    <img
-                      src={bannerImage}
-                      alt={`${order.carName} ${order.carModel}`}
-                      className="w-full h-40 object-cover rounded-md shadow-sm border border-gray-200"
-                      onError={(e) => { e.target.src = 'https://via.placeholder.com/600x200?text=Car+Image'; }}
-                    />
+                <div key={key}>
+                  <div className="flex items-center gap-3 mb-4">
+                    <h2 className="text-base font-semibold text-theme-text">{label}</h2>
+                    <span className="text-xs font-medium text-theme-primary bg-theme-primary/10 px-2 py-0.5 rounded-full">{group.length}</span>
                   </div>
-
-                  <div className="flex justify-between items-center mb-6">
-                    <div className="flex items-center space-x-2">
-                      <UserIcon className="w-5 h-5 text-indigo-600" aria-hidden="true" />
-                      <h3 className="text-lg font-semibold text-gray-900 font-inter">{order.clientName}</h3>
-                    </div>
-                    <div className="flex items-center space-x-2 px-3 py-1 rounded-full bg-opacity-80 border shadow-sm animate-bounceIn">
-                      {StatusIcon && (
-                        <StatusIcon
-                          className={`w-4 h-4 ${text} transform hover:scale-110 transition-transform`}
-                          aria-hidden="true"
-                        />
-                      )}
-                      <span className={`text-xs font-semibold uppercase ${bg} ${text} ${border}`}>
-                        {order.orderStatus}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-6 text-sm text-gray-600 font-inter">
-                    <div>
-                      <h4 className="text-xs font-semibold text-indigo-600 uppercase tracking-wide mb-3 flex items-center">
-                        <UserIcon className="w-4 h-4 mr-1" aria-hidden="true" />
-                        Client Info
-                      </h4>
-                      <div className="space-y-2 pl-5">
-                        <p className="flex items-center">
-                          <EnvelopeIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">Email:</span>
-                          <span className="ml-1">{order.emailId}</span>
-                        </p>
-                        <p className="flex items-center">
-                          <PhoneIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">Contact:</span>
-                          <span className="ml-1">{order.contactNumber}</span>
-                        </p>
-                        <p className="flex items-center">
-                          <MapPinIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">City:</span>
-                          <span className="ml-1">{order.city}</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div>
-                      <h4 className="text-xs font-semibold text-indigo-600 uppercase tracking-wide mb-3 flex items-center">
-                        <TruckIcon className="w-4 h-4 mr-1" aria-hidden="true" />
-                        Car Details
-                      </h4>
-                      <div className="space-y-2 pl-5">
-                        <p className="flex items-center">
-                          <TruckIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">Car:</span>
-                          <span className="ml-1">{order.carName} {order.carModel}</span>
-                        </p>
-                        <p className="flex items-center">
-                          <DocumentTextIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">Registration:</span>
-                          <span className="ml-1">{order.carRegistrationNumber} ({order.carRegistrationYear})</span>
-                        </p>
-                        <p className="flex items-center">
-                          <DocumentTextIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">Lease Number:</span>
-                          <span className="ml-1">{order.leaseVehicleNumber}</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div>
-                      <h4 className="text-xs font-semibold text-indigo-600 uppercase tracking-wide mb-3 flex items-center">
-                        <CalendarIcon className="w-4 h-4 mr-1" aria-hidden="true" />
-                        Trip Info
-                      </h4>
-                      <div className="space-y-2 pl-5">
-                        <p className="flex items-center">
-                          <CalendarIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">Start:</span>
-                          <span className="ml-1">
-                            {order.tripStartDate ? new Date(order.tripStartDate).toLocaleDateString() : 'N/A'} {formatTime(order.tripStartTime)}
-                          </span>
-                        </p>
-                        <p className="flex items-center">
-                          <CalendarIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">End:</span>
-                          <span className="ml-1">
-                            {order.tripEndDate ? new Date(order.tripEndDate).toLocaleDateString() : 'N/A'} {formatTime(order.tripEndTime)}
-                          </span>
-                        </p>
-                        <p className="flex items-center">
-                          <ArrowPathIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">Kilometers:</span>
-                          <span className="ml-1">{order.kilometerReadings || 'N/A'}</span>
-                        </p>
-                        <p className="flex items-center">
-                          <ArrowPathIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                          <span className="font-medium">Car Readings:</span>
-                          <span className="ml-1">{order.carReadings || 'N/A'}</span>
-                        </p>
-                      </div>
-                    </div>
-
-                    <div>
-                      <h4 className="text-xs font-semibold text-indigo-600 uppercase tracking-wide mb-3 flex items-center">
-                        <SparklesIcon className="w-4 h-4 mr-1" aria-hidden="true" />
-                        Accessories
-                      </h4>
-                      <p className="pl-5 flex items-center">
-                        <SparklesIcon className="w-4 h-4 text-gray-400 mr-2" aria-hidden="true" />
-                        <span>{order.accessories?.length > 0 ? order.accessories.join(', ') : 'None'}</span>
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-6 flex flex-col sm:flex-row gap-3 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(order)}
-                      disabled={!canUpdateOrder(order.orderStatus)}
-                      className={`w-full sm:w-auto px-4 py-2 rounded-md text-sm font-inter font-semibold flex items-center justify-center space-x-2 transition-all duration-300 ${
-                        canUpdateOrder(order.orderStatus)
-                          ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-700 hover:to-purple-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 hover:animate-pulse'
-                          : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                      }`}
-                      aria-label={canUpdateOrder(order.orderStatus) ? 'Edit order' : 'Editing restricted to Pending orders or admins'}
-                      title={canUpdateOrder(order.orderStatus) ? '' : 'Only Pending orders can be edited unless you are an admin'}
-                    >
-                      <PencilIcon className="w-4 h-4" aria-hidden="true" />
-                      <span>Edit</span>
-                    </button>
-                    {/* <button
-                      type="button"
-                      onClick={() => handleExtend(order)}
-                      disabled={!canExtendOrder(order.orderStatus)}
-                      className={`w-full sm:w-auto px-4 py-2 rounded-md text-sm font-inter font-semibold flex items-center justify-center space-x-2 transition-all duration-300 ${
-                        canExtendOrder(order.orderStatus)
-                          ? 'bg-gradient-to-r from-green-600 to-teal-600 text-white hover:from-green-700 hover:to-teal-700 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 hover:animate-pulse'
-                          : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                      }`}
-                      aria-label={canExtendOrder(order.orderStatus) ? 'Extend order' : 'Extension restricted to Pending/Confirmed orders or admins'}
-                      title={canExtendOrder(order.orderStatus) ? '' : 'Only Pending/Confirmed orders can be extended unless you are an admin'}
-                    >
-                      <ForwardIcon className="w-4 h-4" aria-hidden="true" />
-                      <span>Extend</span>
-                    </button> */}
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(order._id)}
-                      disabled={!canDeleteOrder(order.orderStatus)}
-                      className={`w-full sm:w-auto px-4 py-2 rounded-md text-sm font-inter font-semibold flex items-center justify-center space-x-2 transition-all duration-300 ${
-                        canDeleteOrder(order.orderStatus)
-                          ? 'bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 hover:animate-pulse'
-                          : 'bg-gray-200 text-gray-500 cursor-not-allowed'
-                      }`}
-                      aria-label={canDeleteOrder(order.orderStatus) ? 'Delete order' : 'Deletion restricted to Pending orders or admins'}
-                      title={canDeleteOrder(order.orderStatus) ? '' : 'Only Pending orders can be deleted unless you are an admin'}
-                    >
-                      <TrashIcon className="w-4 h-4" aria-hidden="true" />
-                      <span>Delete</span>
-                    </button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                    {group.map(order => (
+                      <OrderCard
+                        key={order._id} order={order}
+                        onEdit={openEdit} onDelete={handleDelete}
+                        canEdit={isAdmin || order.orderStatus === 'Pending'}
+                        canDelete={isAdmin || order.orderStatus === 'Pending'}
+                      />
+                    ))}
                   </div>
                 </div>
               );
             })}
           </div>
         )}
-
-        {isEditModalOpen && selectedOrder && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 animate-slideIn">
-            <div className="bg-white rounded-md p-6 w-full max-w-2xl max-h-[80vh] overflow-y-auto shadow-xl">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-2xl font-semibold text-gray-900 font-inter">Edit Order</h3>
-                <button
-                  type="button"
-                  onClick={closeEditModal}
-                  className="p-2 text-gray-500 hover:text-gray-700 rounded-full hover:bg-gray-100"
-                  aria-label="Close edit modal"
-                >
-                  <XMarkIcon className="w-6 h-6" aria-hidden="true" />
-                </button>
-              </div>
-              <form onSubmit={handleUpdate} className="space-y-6">
-                <div>
-                  <h4 className="text-sm font-semibold text-indigo-600 mb-4 font-inter">Client Info</h4>
-                  <div className="space-y-4">
-                    <p className="flex items-center text-sm text-gray-600">
-                      <UserIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                      <span className="font-medium">Client Name:</span>
-                      <span className="ml-1">{selectedOrder.clientName}</span>
-                    </p>
-                    <p className="flex items-center text-sm text-gray-600">
-                      <EnvelopeIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                      <span className="font-medium">Email:</span>
-                      <span className="ml-1">{selectedOrder.emailId}</span>
-                    </p>
-                    <div>
-                      <label htmlFor="contactNumber" className="block text-sm font-medium text-gray-700 font-inter">
-                        Contact Number
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <PhoneIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="tel"
-                          id="contactNumber"
-                          name="contactNumber"
-                          value={editFormData.contactNumber}
-                          onChange={handleEditInputChange}
-                          required
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.contactNumber ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.contactNumber ? 'error-contactNumber' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.contactNumber && (
-                        <p id="error-contactNumber" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.contactNumber}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="city" className="block text-sm font-medium text-gray-700 font-inter">
-                        City
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <MapPinIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="text"
-                          id="city"
-                          name="city"
-                          value={editFormData.city}
-                          onChange={handleEditInputChange}
-                          required
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.city ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.city ? 'error-city' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.city && (
-                        <p id="error-city" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.city}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="text-sm font-semibold text-indigo-600 mb-4 font-inter">Car Details</h4>
-                  <div className="space-y-4">
-                    <div>
-                      <img
-                        src={selectedOrder.bannerImage || 'https://via.placeholder.com/600x200?text=Car+Image'}
-                        alt={`${selectedOrder.carName} ${selectedOrder.carModel}`}
-                        className="w-full h-48 object-cover rounded-md shadow-sm border border-gray-200"
-                        onError={(e) => { e.target.src = 'https://via.placeholder.com/600x200?text=Car+Image'; }}
-                      />
-                    </div>
-                    <p className="flex items-center text-sm text-gray-600">
-                      <TruckIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                      <span className="font-medium">Car:</span>
-                      <span className="ml-1">{selectedOrder.carName} {selectedOrder.carModel}</span>
-                    </p>
-                    <p className="flex items-center text-sm text-gray-600">
-                      <DocumentTextIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                      <span className="font-medium">Registration:</span>
-                      <span className="ml-1">{selectedOrder.carRegistrationNumber} ({selectedOrder.carRegistrationYear})</span>
-                    </p>
-                    <div>
-                      <label htmlFor="leaseVehicleNumber" className="block text-sm font-medium text-gray-700 font-inter">
-                        Lease Number
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <DocumentTextIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="text"
-                          id="leaseVehicleNumber"
-                          name="leaseVehicleNumber"
-                          value={editFormData.leaseVehicleNumber}
-                          onChange={handleEditInputChange}
-                          required
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.leaseVehicleNumber ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.leaseVehicleNumber ? 'error-leaseVehicleNumber' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.leaseVehicleNumber && (
-                        <p id="error-leaseVehicleNumber" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.leaseVehicleNumber}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <h4 className="text-sm font-semibold text-indigo-600 mb-4 font-inter">Trip Info</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="tripStartDate" className="block text-sm font-medium text-gray-700 font-inter">
-                        Trip Start Date
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <CalendarIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="date"
-                          id="tripStartDate"
-                          name="tripStartDate"
-                          value={editFormData.tripStartDate}
-                          onChange={handleEditInputChange}
-                          required
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.tripStartDate ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.tripStartDate ? 'error-tripStartDate' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.tripStartDate && (
-                        <p id="error-tripStartDate" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.tripStartDate}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="tripStartTime" className="block text-sm font-medium text-gray-700 font-inter">
-                        Trip Start Time
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <ClockIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="time"
-                          id="tripStartTime"
-                          name="tripStartTime"
-                          value={editFormData.tripStartTime}
-                          onChange={handleEditInputChange}
-                          required
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.tripStartTime ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.tripStartTime ? 'error-tripStartTime' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.tripStartTime && (
-                        <p id="error-tripStartTime" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.tripStartTime}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="tripEndDate" className="block text-sm font-medium text-gray-700 font-inter">
-                        Trip End Date
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <CalendarIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="date"
-                          id="tripEndDate"
-                          name="tripEndDate"
-                          value={editFormData.tripEndDate}
-                          onChange={handleEditInputChange}
-                          required
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.tripEndDate ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.tripEndDate ? 'error-tripEndDate' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.tripEndDate && (
-                        <p id="error-tripEndDate" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.tripEndDate}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="tripEndTime" className="block text-sm font-medium text-gray-700 font-inter">
-                        Trip End Time
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <ClockIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="time"
-                          id="tripEndTime"
-                          name="tripEndTime"
-                          value={editFormData.tripEndTime}
-                          onChange={handleEditInputChange}
-                          required
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.tripEndTime ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.tripEndTime ? 'error-tripEndTime' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.tripEndTime && (
-                        <p id="error-tripEndTime" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.tripEndTime}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="kilometerReadings" className="block text-sm font-medium text-gray-700 font-inter">
-                        Kilometer Readings
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <ArrowPathIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="number"
-                          id="kilometerReadings"
-                          name="kilometerReadings"
-                          value={editFormData.kilometerReadings}
-                          onChange={handleEditInputChange}
-                          required
-                          min="0"
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.kilometerReadings ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.kilometerReadings ? 'error-kilometerReadings' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.kilometerReadings && (
-                        <p id="error-kilometerReadings" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.kilometerReadings}
-                        </p>
-                      )}
-                    </div>
-                    <div>
-                      <label htmlFor="carReadings" className="block text-sm font-medium text-gray-700 font-inter">
-                        Car Readings
-                      </label>
-                      <div className="mt-1 flex items-center">
-                        <ArrowPathIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                        <input
-                          type="text"
-                          id="carReadings"
-                          name="carReadings"
-                          value={editFormData.carReadings}
-                          onChange={handleEditInputChange}
-                          required
-                          className={`flex-1 px-4 py-2 border ${editFormErrors.carReadings ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter`}
-                          aria-describedby={editFormErrors.carReadings ? 'error-carReadings' : undefined}
-                        />
-                      </div>
-                      {editFormErrors.carReadings && (
-                        <p id="error-carReadings" className="mt-1 text-sm text-red-600">
-                          {editFormErrors.carReadings}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="accessories" className="block text-sm font-medium text-gray-700 font-inter">
-                    Accessories
-                  </label>
-                  <div className="mt-2 flex items-start">
-                    <SparklesIcon className="w-5 h-5 text-gray-400 mr-2 mt-3" aria-hidden="true" />
-                    <select
-                      id="accessories"
-                      name="accessories"
-                      multiple
-                      value={editFormData.accessories}
-                      onChange={handleAccessoriesChange}
-                      className={`flex-1 px-4 py-2 border ${editFormErrors.accessories ? 'border-red-500' : 'border-gray-300'} rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter max-h-40`}
-                      aria-label="Select multiple accessories"
-                      aria-multiselectable="true"
-                    >
-                      {accessoriesOptions.map((option) => (
-                        <option key={option} value={option}>
-                          {option}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {editFormErrors.accessories && (
-                    <p id="error-accessories" className="mt-1 text-sm text-red-600">
-                      {editFormErrors.accessories}
-                    </p>
-                  )}
-                  <p className="mt-2 text-sm text-gray-500 font-inter">
-                    Hold Ctrl (Windows) or Cmd (Mac) to select multiple accessories
-                  </p>
-                </div>
-
-                <div className="mt-6 flex justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={closeEditModal}
-                    className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-colors duration-200 font-inter"
-                    aria-label="Cancel editing order"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-md text-sm font-medium hover:from-indigo-700 hover:to-purple-700 transition-colors duration-200 font-inter"
-                    aria-label="Save order changes"
-                  >
-                    Save Changes
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
-
-        {isExtendModalOpen && selectedOrder && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 animate-slideIn">
-            <div className="bg-white rounded-md p-6 w-full max-w-md shadow-xl">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold text-gray-900 font-inter">Extend Order</h3>
-                <button
-                  type="button"
-                  onClick={closeExtendModal}
-                  className="p-2 text-gray-500 hover:text-gray-700 rounded-full hover:bg-gray-100"
-                  aria-label="Close extend modal"
-                >
-                  <XMarkIcon className="w-6 h-6" aria-hidden="true" />
-                </button>
-              </div>
-              <form onSubmit={handleExtendSubmit} className="space-y-4">
-                <div>
-                  <p className="text-sm text-gray-600 mb-2">
-                    <span className="font-medium">Current End:</span>
-                    <span className="ml-2">
-                      {selectedOrder.tripEndDate ? new Date(selectedOrder.tripEndDate).toLocaleDateString() : 'N/A'} {formatTime(selectedOrder.tripEndTime)}
-                    </span>
-                  </p>
-                </div>
-                <div>
-                  <label htmlFor="newTripEndDate" className="block text-sm font-medium text-gray-700 font-inter">
-                    New Trip End Date
-                  </label>
-                  <div className="mt-1 flex items-center">
-                    <CalendarIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                    <input
-                      type="date"
-                      id="newTripEndDate"
-                      name="newTripEndDate"
-                      value={extendFormData.newTripEndDate}
-                      onChange={handleExtendInputChange}
-                      required
-                      min={selectedOrder.tripEndDate ? new Date(selectedOrder.tripEndDate).toISOString().split('T')[0] : undefined}
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label htmlFor="newTripEndTime" className="block text-sm font-medium text-gray-700 font-inter">
-                    New Trip End Time
-                  </label>
-                  <div className="mt-1 flex items-center">
-                    <ClockIcon className="w-5 h-5 text-gray-400 mr-2" aria-hidden="true" />
-                    <input
-                      type="time"
-                      id="newTripEndTime"
-                      name="newTripEndTime"
-                      value={extendFormData.newTripEndTime}
-                      onChange={handleExtendInputChange}
-                      required
-                      className="flex-1 px-4 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500 font-inter"
-                    />
-                  </div>
-                </div>
-                <div className="mt-6 flex justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={closeExtendModal}
-                    className="px-4 py-2 border border-gray-300 rounded-md text-sm font-medium text-gray-700 hover:bg-gray-100 hover:text-gray-800 transition-colors duration-200 font-inter"
-                    aria-label="Cancel extending order"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 bg-gradient-to-r from-green-600 to-teal-600 text-white rounded-md text-sm font-medium hover:from-green-700 hover:to-teal-700 transition-colors duration-200 font-inter"
-                    aria-label="Confirm order extension"
-                  >
-                    Extend Order
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
-        )}
       </div>
+
+      <Modal
+        open={!!editId} onClose={() => setEditId(null)} title="Edit Booking" size="lg"
+        footer={<><Button variant="secondary" onClick={() => setEditId(null)}>Cancel</Button><Button onClick={handleUpdate}>Save Changes</Button></>}
+      >
+        <div className="space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input id="ec"  label="Contact"        value={editData.contactNumber}      onChange={e => setEditData(d => ({ ...d, contactNumber:      e.target.value }))} iconLeft={<Phone size={15} />} />
+            <Input id="ect" label="City"           value={editData.city}              onChange={e => setEditData(d => ({ ...d, city:              e.target.value }))} iconLeft={<MapPin size={15} />} />
+            <Input id="elv" label="Lease Number"   value={editData.leaseVehicleNumber} onChange={e => setEditData(d => ({ ...d, leaseVehicleNumber: e.target.value }))} iconLeft={<Car size={15} />} />
+            <Input id="ekm" label="Odometer (km)"  type="number" value={editData.kilometerReadings} onChange={e => setEditData(d => ({ ...d, kilometerReadings: e.target.value }))} iconLeft={<Gauge size={15} />} />
+            <Input id="efr" label="Fuel Reading"   value={editData.carReadings}       onChange={e => setEditData(d => ({ ...d, carReadings:       e.target.value }))} iconLeft={<Gauge size={15} />} />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {[['tripStartDate','Start Date','date'],['tripStartTime','Start Time','time'],['tripEndDate','End Date','date'],['tripEndTime','End Time','time']].map(([f, lbl, type]) => (
+              <div key={f}>
+                <label className="label-base">{lbl}</label>
+                <input type={type} value={editData[f] || ''} onChange={e => setEditData(d => ({ ...d, [f]: e.target.value }))} className="input-base text-sm" />
+              </div>
+            ))}
+          </div>
+          <div>
+            <label className="label-base flex items-center gap-1.5"><Package size={13} /> Accessories</label>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {ACCESSORIES_OPTIONS.map(acc => {
+                const sel = editData.accessories?.includes(acc);
+                return (
+                  <motion.button
+                    key={acc}
+                    type="button"
+                    onClick={() => toggleAcc(acc)}
+                    whileHover={{ y: -2, scale: 1.04 }}
+                    whileTap={{ scale: 0.93 }}
+                    animate={{
+                      background: sel ? 'linear-gradient(135deg, rgb(var(--clr-primary)), rgb(var(--clr-accent)))' : 'rgb(var(--clr-surface-alt))',
+                      borderColor: sel ? 'rgb(var(--clr-primary))' : 'rgb(var(--clr-border))',
+                      color: sel ? 'rgb(var(--clr-primary-fg))' : 'rgb(var(--clr-text-muted))',
+                      boxShadow: sel ? '0 4px 12px rgb(var(--clr-primary)/0.35)' : 'none',
+                    }}
+                    transition={{ duration: 0.18 }}
+                    className="px-3 py-1.5 rounded-xl text-xs font-semibold border"
+                  >
+                    {acc}
+                  </motion.button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

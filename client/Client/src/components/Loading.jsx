@@ -1,13 +1,18 @@
-import { Atom } from "react-loading-indicators";
+/**
+ * Loading — full-page loading state.
+ * Used by App.jsx's initial auth check and Suspense boundaries.
+ * Renders a centered spinner on the themed background — no hardcoded colors.
+ */
 
+import { InlineLoader } from './ui/index.js';
 
-const Loading = () => {
-    return (
-        <div className="w-screen h-fit mt-24 ml-2 md:-ml-32 flex justify-center items-center">
-             <Atom text="Loading..." color={"#1E90FF"} size={"large"} />
-        </div>
+const Loading = ({ label = 'Loading…' }) => (
+  <div className="min-h-screen bg-theme-bg flex items-center justify-center">
+    <InlineLoader label={label} />
+  </div>
+);
 
-    )
-}
+import PropTypes from 'prop-types';
+Loading.propTypes = { label: PropTypes.string };
 
 export default Loading;
