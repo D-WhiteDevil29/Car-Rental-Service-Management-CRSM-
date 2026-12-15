@@ -77,6 +77,14 @@ function App() {
     });
     socketRef.current = socket;
 
+    // Join the user's private room so the server can target role-change events.
+    socket.on('connect', () => {
+      socket.emit('registerUser', loggedUser._id);
+    });
+    // Also register immediately in case the socket is already connected
+    // (e.g. hot-reload in dev).
+    if (socket.connected) socket.emit('registerUser', loggedUser._id);
+
     // Server emits 'orderStatusUpdated' when admin changes an order's status.
     // Only notify the user whose order it is.
     socket.on('orderStatusUpdated', ({ orderId, carName, carModel, newStatus, userId }) => {
@@ -84,6 +92,31 @@ function App() {
       toast.info(
         `Order #${String(orderId).slice(-6)} (${carName} ${carModel}) is now "${newStatus}"`
       );
+    });
+
+    // Server emits this when an admin promotes/demotes this user or changes their
+    // role-management permissions.  We silently refresh the JWT so the new role
+    // is reflected without forcing a re-login.
+    socket.on('roleChanged', async ({ message }) => {
+      toast.info(`${message} Refreshing your session…`);
+      try {
+        const currentToken = localStorage.getItem('token');
+        const res  = await fetch(`${API_URL}/auth/refresh`, {
+          headers: { Authorization: `Bearer ${currentToken}` },
+        });
+        const data = await res.json();
+        if (data.success) {
+          localStorage.setItem('token',         data.jwtToken);
+          localStorage.setItem('loggedInUser',  JSON.stringify(data.user));
+          // Short delay so the toast is readable, then reload to pick up new role.
+          setTimeout(() => window.location.reload(), 1800);
+        }
+      } catch {
+        // Fallback: force full re-login
+        localStorage.removeItem('token');
+        localStorage.removeItem('loggedInUser');
+        window.location.href = '/login';
+      }
     });
 
     socket.on('connect_error', (err) => {

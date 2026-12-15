@@ -36,7 +36,15 @@ const login = async (req, res) => {
         }
 
         const jwtToken = jwt.sign(
-            { _id: user._id, email: user.email, username: user.username, isAdmin: user.isAdmin },
+            {
+                _id:            user._id,
+                email:          user.email,
+                username:       user.username,
+                isAdmin:        user.isAdmin,
+                isSuperAdmin:   user.isSuperAdmin   || false,
+                canManageRoles: user.canManageRoles  || false,
+                tokenVersion:   user.tokenVersion   ?? 0,
+            },
             process.env.JWT_SECRET_KEY,
             { expiresIn: '1y' },
         );

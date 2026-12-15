@@ -5,6 +5,20 @@ module.exports = (io) => {
     io.on('connection', (socket) => {
         console.log('User connected:', socket.id);
 
+        // Each authenticated client emits this immediately after connecting.
+        // It places the socket into a private room "user:<userId>" so the
+        // server can target real-time events (roleChanged, etc.) at one user.
+        socket.on('registerUser', (userId) => {
+            if (userId) {
+                socket.join(`user:${userId}`);
+                socket.userId = userId;
+            }
+        });
+
+        socket.on('disconnect', () => {
+            console.log('User disconnected:', socket.id);
+        });
+
         socket.on('joinChat', ({ chatId, userId }) => {
             socket.join(chatId);
             socket.userId = userId;

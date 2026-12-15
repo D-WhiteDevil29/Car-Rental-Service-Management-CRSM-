@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   LayoutDashboard, Car, ClipboardList, Users, BarChart2,
   Settings, Menu, X, LogOut, Bell, RefreshCw, ChevronRight,
-  ShieldCheck, Globe, ArrowLeft,
+  ShieldCheck, Globe, ArrowLeft, ScrollText,
 } from 'lucide-react';
 import axios from 'axios';
 
@@ -16,6 +16,7 @@ import BookingsTab  from './admin/BookingsTab.jsx';
 import CustomersTab from './admin/CustomersTab.jsx';
 import AnalyticsTab from './admin/AnalyticsTab.jsx';
 import SettingsTab  from './admin/SettingsTab.jsx';
+import AuditLogTab  from './admin/AuditLogTab.jsx';
 import MainLogo     from '../assets/images/CRSM_LOGO.png';
 
 const TABS = [
@@ -24,6 +25,7 @@ const TABS = [
   { key: 'bookings',  label: 'Bookings',  icon: ClipboardList,   desc: 'All reservations' },
   { key: 'customers', label: 'Customers', icon: Users,           desc: 'User management' },
   { key: 'analytics', label: 'Analytics', icon: BarChart2,       desc: 'Reports & trends' },
+  { key: 'auditlog',  label: 'Audit Log', icon: ScrollText,      desc: 'Role change history' },
   { key: 'settings',  label: 'Settings',  icon: Settings,        desc: 'Platform config' },
 ];
 
@@ -33,6 +35,7 @@ const TAB_TITLES = {
   bookings:  'All Bookings',
   customers: 'Customers',
   analytics: 'Analytics & Reports',
+  auditlog:  'Audit Log',
   settings:  'Platform Settings',
 };
 
@@ -302,8 +305,9 @@ const AdminPanel = () => {
                   {activeTab === 'overview'  && <OverviewTab  cars={cars} orders={orders} />}
                   {activeTab === 'fleet'     && <FleetTab     cars={cars} onDelete={handleCarDelete} onRefresh={() => loadData(true)} />}
                   {activeTab === 'bookings'  && <BookingsTab  orders={orders} onOrdersChange={setOrders} />}
-                  {activeTab === 'customers' && <CustomersTab />}
+                  {activeTab === 'customers' && <CustomersTab loggedUser={loggedUser} />}
                   {activeTab === 'analytics' && <AnalyticsTab orders={orders} cars={cars} />}
+                  {activeTab === 'auditlog'  && <AuditLogTab  loggedUser={loggedUser} />}
                   {activeTab === 'settings'  && <SettingsTab />}
                 </>
               )}
